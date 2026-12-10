@@ -158,6 +158,8 @@ export interface SRDSpellDetail {
   level: number
   school: { index: string; name: string }
   classes: { index: string; name: string }[]
+  /** True when no source had this spell: only index, name and level are meaningful. */
+  placeholder?: boolean
   subclasses?: { index: string; name: string }[]
   damage?: {
     damage_type?: { name: string }
@@ -501,7 +503,59 @@ export async function getSpellsByClass(classIndex: string): Promise<SRDSpellSumm
     .map(mapSpellSummary)
 }
 
+// 2024 PHB spells that the SRD publishes under a different (creator-less) name.
+// Possessive names that simply drop the wizard's name ("Tasha's Hideous Laughter" →
+// "hideous-laughter") are handled by the slug variants below and don't need an entry.
+const SRD_SPELL_ALIASES: Record<string, string> = {
+  'bigbys-hand': 'arcane-hand',
+  'mordenkainens-sword': 'arcane-sword',
+  'nystuls-magic-aura': 'arcanists-magic-aura',
+  // 2014 names of spells the 2024 rules renamed
+  'feeblemind': 'befuddlement',
+  'branding-smite': 'shining-smite',
+}
+
+/**
+ * Look up a spell's full detail. The level always comes from the 2024 class spell lists
+ * when the spell is on one — the API only covers SRD spells, and a spell it doesn't know
+ * must never fall back to "cantrip".
+ */
 export async function getSpellDetail(spellIndex: string): Promise<SRDSpellDetail> {
+  const { get2024SpellLevel, get2024SpellName } = await import('./spellLists2024')
+  const listLevel = get2024SpellLevel(spellIndex)
+  const detail = await resolveSpellDetail(spellIndex)
+  if (listLevel == null) return detail
+  // The Player's Handbook name, not the SRD's creator-less one ("Bigby's Hand", not "Arcane Hand").
+  const name = get2024SpellName(spellIndex) ?? detail.name
+  if (detail.level !== listLevel) {
+    // A level disagreement means the lookup landed on a different spell (or another
+    // edition's version of it). Keep the correct level; drop text we can't trust.
+    return { ...(detail.placeholder ? detail : spellPlaceholder(spellIndex, name)), name, level: listLevel }
+  }
+  return { ...detail, name }
+}
+
+function spellPlaceholder(spellIndex: string, name: string): SRDSpellDetail {
+  return {
+    index: spellIndex,
+    name,
+    level: 0,
+    school: { index: 'unknown', name: 'Unknown' },
+    casting_time: '',
+    range: '',
+    components: [],
+    material: '',
+    duration: '',
+    concentration: false,
+    ritual: false,
+    desc: ['This spell is from a source not included in the Open5e database. Refer to your 2024 Player\'s Handbook for the full description.'],
+    higher_level: [],
+    classes: [],
+    placeholder: true,
+  }
+}
+
+async function resolveSpellDetail(spellIndex: string): Promise<SRDSpellDetail> {
   // Check cache first (populated by list fetches)
   if (spellDetailCache.has(spellIndex)) {
     return mapSpellDetail(spellDetailCache.get(spellIndex)!)
@@ -510,12 +564,13 @@ export async function getSpellDetail(spellIndex: string): Promise<SRDSpellDetail
   // Build a list of bare-slug variants, then turn each into a 2024 SRD key.
   const slugsToTry = [
     spellIndex,
+    SRD_SPELL_ALIASES[spellIndex] ?? '',
     spellIndex.replace(/^[a-z]+s-/, ''),  // strip possessive prefix ("tashas-hideous-laughter" → "hideous-laughter")
-    spellIndex.replace(/^[a-z]+-/, ''),    // strip first word
   ].filter((s, i, arr) => s && arr.indexOf(s) === i)
 
   // Try direct key lookups against the 2024 SRD document.
   for (const slug of slugsToTry) {
+    if (spellDetailCache.has(slug)) return mapSpellDetail(spellDetailCache.get(slug)!)
     try {
       const url = `${OPEN5E_V2_URL}/spells/${SRD_2024_DOC}_${slug}/?format=json`
       const spell = await fetchOpen5e<Open5eSpellV2>(url)
@@ -524,32 +579,7 @@ export async function getSpellDetail(spellIndex: string): Promise<SRDSpellDetail
     } catch { /* continue */ }
   }
 
-  // Try searching by name. Prefer a 2024 SRD result; fall back to any edition so a spell
-  // whose slug we guessed wrong still resolves rather than showing a blank placeholder.
-  const searchName = spellIndex.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
-  const searchTerms = [
-    searchName,
-    searchName.replace(/^[A-Z][a-z]+'s /, ''),  // strip possessive ("Tasha's Hideous Laughter" → "Hideous Laughter")
-  ].filter((s, i, arr) => s && arr.indexOf(s) === i)
-
-  for (const term of searchTerms) {
-    try {
-      const cleanTerm = term.replace(/[^a-zA-Z ]/g, '').trim()
-      if (!cleanTerm) continue
-      const searchUrl = `${OPEN5E_V2_URL}/spells/?format=json&name__icontains=${encodeURIComponent(cleanTerm)}&limit=10`
-      const result = await fetchOpen5e<Open5ePaginatedResponse<Open5eSpellV2>>(searchUrl)
-      const byName = result.results.filter(r => r.name.toLowerCase() === searchName.toLowerCase())
-      const pool = byName.length > 0 ? byName : result.results
-      // Prefer the 2024 SRD version when present.
-      const match = pool.find(isSrd2024) ?? pool[0]
-      if (match) {
-        spellDetailCache.set(spellIndex, match)
-        return mapSpellDetail(match)
-      }
-    } catch { /* continue */ }
-  }
-
-  // Check local spell descriptions (for non-SRD spells from XGE, TCE, etc.)
+  // Local descriptions for non-SRD spells (XGE, TCE, etc.) beat a cross-edition search.
   const { getLocalSpellData } = await import('./spellDescriptions')
   const local = getLocalSpellData(spellIndex)
   if (local) {
@@ -571,26 +601,34 @@ export async function getSpellDetail(spellIndex: string): Promise<SRDSpellDetail
     }
   }
 
-  {
-    // Spell not found in any source — return minimal placeholder
-    const name = spellIndex.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
-    return {
-      index: spellIndex,
-      name,
-      level: 0,
-      school: { index: 'unknown', name: 'Unknown' },
-      casting_time: '',
-      range: '',
-      components: [],
-      material: '',
-      duration: '',
-      concentration: false,
-      ritual: false,
-      desc: ['This spell is from a source not included in the Open5e database. Refer to your 2024 Player\'s Handbook for the full description.'],
-      higher_level: [],
-      classes: [],
-    }
+  // Search by name across editions. Only an exact name match is accepted: a loose
+  // "contains" hit (e.g. "Hand" → Mage Hand) would silently return the wrong spell.
+  const searchName = spellIndex.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+  const norm = (n: string) => n.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const wanted = new Set([norm(searchName), norm(searchName.replace(/^[A-Z][a-z]+s /, ''))])
+  const searchTerms = [
+    searchName,
+    searchName.replace(/^[A-Z][a-z]+s /, ''),  // strip possessive ("Tashas Hideous Laughter" → "Hideous Laughter")
+  ].filter((s, i, arr) => s && arr.indexOf(s) === i)
+
+  for (const term of searchTerms) {
+    try {
+      const cleanTerm = term.replace(/[^a-zA-Z ]/g, '').trim()
+      if (!cleanTerm) continue
+      const searchUrl = `${OPEN5E_V2_URL}/spells/?format=json&name__icontains=${encodeURIComponent(cleanTerm)}&limit=20`
+      const result = await fetchOpen5e<Open5ePaginatedResponse<Open5eSpellV2>>(searchUrl)
+      const byName = result.results.filter(r => wanted.has(norm(r.name)))
+      // Prefer the 2024 SRD version when present.
+      const match = byName.find(isSrd2024) ?? byName[0]
+      if (match) {
+        spellDetailCache.set(spellIndex, match)
+        return mapSpellDetail(match)
+      }
+    } catch { /* continue */ }
   }
+
+  // Spell not found in any source — return minimal placeholder
+  return spellPlaceholder(spellIndex, searchName)
 }
 
 // ─── Class Level API Functions (2024 local data) ───

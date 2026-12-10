@@ -1,3 +1,4 @@
+import { FormattedText } from '@/components/ui/FormattedText'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { Plus, Minus, Backpack, Sword, Shield, Package, Gem, Sparkles, ChevronDown, Pencil, RotateCcw } from 'lucide-react'
 import { SectionHeader } from '@/components/ui/SectionHeader'
@@ -357,7 +358,7 @@ export function InventoryPanel({
                           </div>
                         )}
                         {item.description && (
-                          <p className="text-xs text-ink-500 whitespace-pre-wrap">{item.description}</p>
+                          <FormattedText content={item.description} className="text-xs text-ink-500" />
                         )}
                         <div className="flex items-center gap-2 pt-1">
                           <button

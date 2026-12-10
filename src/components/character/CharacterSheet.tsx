@@ -11,6 +11,7 @@ import { SavingThrows } from './SavingThrows'
 import { SkillsList } from './SkillsList'
 import { CombatStats } from './CombatStats'
 import { KiTracker } from './KiTracker'
+import { SorceryPointsTracker } from './SorceryPointsTracker'
 import { DragonRiderTracker } from './DragonRiderTracker'
 import { DragonCompanionPanel } from './DragonCompanionPanel'
 import { DragonRiderCustomFeatures } from './DragonRiderCustomFeatures'
@@ -28,7 +29,7 @@ import { ProficiencyDisplay } from './ProficiencyDisplay'
 import { PersonalitySection } from './PersonalitySection'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { Card } from '@/components/ui/Card'
-import { getSubclassLevel } from '@/lib/classChoices'
+import { getSubclassLevel, getChoiceProgress, characterClassIndexes } from '@/lib/classChoices'
 import { levelFromXP } from '@/lib/levelProgression'
 import type { Character, CharacterUpdate, Feature, Spell, SpellSlot, InventoryItem, ActiveEffect, ActiveEffectInsert } from '@/lib/types/database'
 
@@ -166,6 +167,9 @@ export function CharacterSheet({ character, onUpdate, onLevelUp, onSubclassChang
         {/* Focus Points Tracker (Monks) */}
         <KiTracker character={character} onUpdate={onUpdate} />
 
+        {/* Sorcery Points Tracker (Sorcerers) */}
+        <SorceryPointsTracker character={character} onUpdate={onUpdate} />
+
         {/* Dragon-Rider Resource Tracker */}
         <DragonRiderTracker character={character} onUpdate={onUpdate} />
 
@@ -235,8 +239,8 @@ export function CharacterSheet({ character, onUpdate, onLevelUp, onSubclassChang
 
       {activeTab === 'features' && (
         <div className="space-y-6">
-          {character.level >= getSubclassLevel(character.class.toLowerCase()) && (
-            <Card>
+          {(character.level >= getSubclassLevel(characterClassIndexes(character)[0] ?? '') || getChoiceProgress(character).length > 0) && (
+            <Card hover={false}>
               <ClassChoices character={character} onUpdate={(updates) => onUpdate(updates)} onSubclassChange={onSubclassChange} onSubclassRemove={onSubclassRemove} />
             </Card>
           )}

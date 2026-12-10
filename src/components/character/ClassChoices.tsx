@@ -4,8 +4,8 @@ import { SectionHeader } from '@/components/ui/SectionHeader'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ClassChoicesForm } from './ClassChoicesForm'
-import { getSubclassLabel, getSubclassLevel, getAvailableFeatureChoices, type FeatureChoiceMeta } from '@/lib/classChoices'
-import { getClassChoiceData } from '@/lib/phbData'
+import { getSubclassLabel, getSubclassLevel, getChoiceProgress, characterClassIndexes, ownedOptionIndexes, type ChoiceProgress } from '@/lib/classChoices'
+import { getClassChoiceData, type SubclassSpell } from '@/lib/phbData'
 import type { Character, CharacterUpdate, Feature } from '@/lib/types/database'
 
 interface ClassChoicesProps {
@@ -24,12 +24,25 @@ export function ClassChoices({ character, onUpdate, onSubclassChange, onSubclass
   const [formType, setFormType] = useState<'subclass' | 'feature'>('subclass')
   const [formFeatureIndex, setFormFeatureIndex] = useState<string | undefined>()
   const [formFeatureLabel, setFormFeatureLabel] = useState<string | undefined>()
+  const [formProgress, setFormProgress] = useState<ChoiceProgress | null>(null)
 
-  const classIndex = character.class.toLowerCase()
+  // The subclass belongs to the primary class; feature choices come from every class.
+  const classIndex = characterClassIndexes(character)[0] ?? character.class.toLowerCase()
+  const primaryClassName = character.class.split(' / ')[0].replace(/\s+\d+$/, '').trim()
   const subclassLabel = getSubclassLabel(classIndex)
   const subclassLevel = getSubclassLevel(classIndex)
   const canPickSubclass = character.level >= subclassLevel
-  const availableChoices = getAvailableFeatureChoices(classIndex, character.level)
+  const choiceProgress = getChoiceProgress(character)
+
+  // Spells the chosen subclass always has prepared, grouped by the level they arrive at
+  const subclassSpellGroups: [number, SubclassSpell[]][] = (() => {
+    if (!character.subclass) return []
+    const sub = getClassChoiceData(classIndex)?.subclasses.find(sc => sc.name === character.subclass)
+    if (!sub?.spells?.length) return []
+    const byLevel = new Map<number, SubclassSpell[]>()
+    for (const sp of sub.spells) byLevel.set(sp.grantedAtLevel, [...(byLevel.get(sp.grantedAtLevel) ?? []), sp])
+    return [...byLevel.entries()].sort((a, b) => a[0] - b[0])
+  })()
 
   // Filter features that are class choices
   const classChoiceFeatures = character.features.filter(
@@ -37,6 +50,7 @@ export function ClassChoices({ character, onUpdate, onSubclassChange, onSubclass
   )
 
   function openSubclassForm() {
+    setFormProgress(null)
     setFormType('subclass')
     setFormFeatureIndex(undefined)
     setFormFeatureLabel(undefined)
@@ -44,15 +58,17 @@ export function ClassChoices({ character, onUpdate, onSubclassChange, onSubclass
     setShowMenu(false)
   }
 
-  function openFeatureForm(choice: FeatureChoiceMeta) {
+  function openFeatureForm(progress: ChoiceProgress) {
+    setFormProgress(progress)
     setFormType('feature')
-    setFormFeatureIndex(choice.featureIndex)
-    setFormFeatureLabel(choice.label)
+    setFormFeatureIndex(progress.choice.featureIndex)
+    setFormFeatureLabel(`Add ${progress.choice.label}`)
     setFormOpen(true)
     setShowMenu(false)
   }
 
   function openCustomForm() {
+    setFormProgress(null)
     setFormType('feature')
     setFormFeatureIndex(undefined)
     setFormFeatureLabel('Add Custom Class Choice')
@@ -111,7 +127,7 @@ export function ClassChoices({ character, onUpdate, onSubclassChange, onSubclass
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <SectionHeader>Subclass</SectionHeader>
+        <SectionHeader>Subclass & Class Choices</SectionHeader>
         <div className="relative">
           <Button size="sm" variant="ghost" onClick={() => setShowMenu(!showMenu)}>
             <Plus size={14} className="mr-1" /> Add
@@ -130,15 +146,16 @@ export function ClassChoices({ character, onUpdate, onSubclassChange, onSubclass
                     {character.subclass ? `Change ${subclassLabel}` : `Select ${subclassLabel}`}
                   </button>
                 )}
-                {availableChoices.map((choice) => (
+                {choiceProgress.map((progress) => (
                   <button
-                    key={choice.id}
+                    key={`${progress.classIndex}-${progress.choice.id}`}
                     type="button"
-                    onClick={() => openFeatureForm(choice)}
+                    onClick={() => openFeatureForm(progress)}
                     className="w-full text-left px-4 py-2 text-sm hover:bg-gold-100/50 transition-colors cursor-pointer"
                   >
                     <Sparkles size={14} className="inline mr-2 text-arcane-500" />
-                    Add {choice.label}
+                    Add {progress.choice.label}
+                    <span className="ml-1 font-mono text-xs text-ink-400">{progress.owned}/{progress.allowed}</span>
                   </button>
                 ))}
                 <div className="border-t border-parchment-300 my-1" />
@@ -173,9 +190,36 @@ export function ClassChoices({ character, onUpdate, onSubclassChange, onSubclass
                 {expandedIndex === -1 ? <ChevronDown size={14} className="text-ink-400" /> : <ChevronRight size={14} className="text-ink-400" />}
               </span>
             </button>
-            {expandedIndex === -1 && subclassFeature && (
+            {expandedIndex === -1 && (subclassFeature || subclassSpellGroups.length > 0) && (
               <div className="px-3 pb-3 border-t border-gold-200">
-                <p className="text-sm text-ink-700 whitespace-pre-wrap mt-2">{subclassFeature.description}</p>
+                {subclassFeature && (
+                  <p className="text-sm text-ink-700 whitespace-pre-wrap mt-2">{subclassFeature.description}</p>
+                )}
+                {subclassSpellGroups.length > 0 && (
+                  <div className="mt-3">
+                    <div className="text-xs font-display uppercase text-ink-500 mb-1">
+                      {character.subclass} Spells (always prepared)
+                    </div>
+                    <table className="w-full text-sm">
+                      <tbody>
+                        {subclassSpellGroups.map(([lvl, list]) => {
+                          const unlocked = character.level >= lvl
+                          return (
+                            <tr key={lvl} className={`border-t border-gold-200/60 ${unlocked ? '' : 'opacity-50'}`}>
+                              <th scope="row" className="py-1 pr-3 text-left align-top font-display text-xs uppercase text-ink-500 whitespace-nowrap">
+                                Level {lvl}
+                              </th>
+                              <td className="py-1 text-ink-700">
+                                {list.map(sp => sp.name).join(', ')}
+                                {!unlocked && <span className="text-xs text-ink-500"> (not yet)</span>}
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -191,6 +235,32 @@ export function ClassChoices({ character, onUpdate, onSubclassChange, onSubclass
           <Shield size={16} className="inline mr-2" />
           Select your {subclassLabel}
         </button>
+      )}
+
+      {/* How many of each multi-pick choice (Metamagic, Invocations…) are filled */}
+      {choiceProgress.length > 0 && (
+        <div className="flex flex-wrap gap-2 mb-3">
+          {choiceProgress.map((progress) => {
+            const short = progress.owned < progress.allowed
+            return (
+              <button
+                key={`${progress.classIndex}-${progress.choice.id}`}
+                type="button"
+                onClick={() => openFeatureForm(progress)}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm cursor-pointer transition-colors ${
+                  short
+                    ? 'border-gold-400 bg-gold-100/50 text-ink-900 hover:bg-gold-100'
+                    : 'border-parchment-300 text-ink-700 hover:bg-parchment-200/50'
+                }`}
+              >
+                <Sparkles size={14} className="text-arcane-500" />
+                <span>{progress.choice.label}</span>
+                <span className="font-mono text-xs">{progress.owned}/{progress.allowed}</span>
+                {short && <span className="text-xs text-gold-700">Choose {progress.allowed - progress.owned}</span>}
+              </button>
+            )
+          })}
+        </div>
       )}
 
       {/* Class choice features */}
@@ -253,7 +323,10 @@ export function ClassChoices({ character, onUpdate, onSubclassChange, onSubclass
       <ClassChoicesForm
         open={formOpen}
         onClose={() => setFormOpen(false)}
-        characterClass={character.class}
+        characterClass={formProgress?.className ?? primaryClassName}
+        classLevel={formProgress?.classLevel}
+        ownedIndexes={formProgress ? ownedOptionIndexes(character.features, formProgress.choice) : undefined}
+        existingFeatureNames={character.features.map(f => f.name)}
         type={formType}
         featureIndex={formFeatureIndex}
         featureLabel={formFeatureLabel}

@@ -16,6 +16,15 @@ const SUPERSEDED_FEATURE_NAMES = new Set<string>([
 ])
 
 /**
+ * "Warlock Subclass", "Fighter Subclass"… — the class-table entry that only says "you gain
+ * a subclass". The sheet already shows the chosen subclass in its own section, so this
+ * entry is noise in Features & Traits and is never stored.
+ */
+export function isSubclassMarkerFeature(name: string): boolean {
+  return /^[A-Za-z][A-Za-z-]* Subclass$/.test(name.trim())
+}
+
+/**
  * Given a multi-subclass description block and a subclass name,
  * extract just that subclass's feature text and return the feature name + description.
  */
@@ -90,7 +99,7 @@ export function refreshFeatureDescriptions(
     const isClassFeature = f.source === classData.name
       || f.source === 'Class'
       || f.source === classIndex
-    if (isClassFeature && SUPERSEDED_FEATURE_NAMES.has(f.name)) {
+    if (isClassFeature && (SUPERSEDED_FEATURE_NAMES.has(f.name) || isSubclassMarkerFeature(f.name))) {
       refreshed.splice(i, 1)
       changed = true
     }
@@ -174,7 +183,7 @@ export function refreshFeatureDescriptions(
     }
 
     // Don't add the initial subclass choice entry or duplicate base features
-    if (ef.name.includes('Subclass') && ef.hasChoice) continue
+    if (isSubclassMarkerFeature(ef.name) || (ef.name.includes('Subclass') && ef.hasChoice)) continue
 
     // Check if already exists
     const alreadyExists = refreshed.some(f =>

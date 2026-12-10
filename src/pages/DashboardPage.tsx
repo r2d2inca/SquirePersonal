@@ -31,12 +31,14 @@ import { pushToast } from '@/stores/toastStore'
 import { getSpellSelectionRules } from '@/lib/spellcastingRules'
 import { getDragonData, updateDragonData, getCompanionStats } from '@/lib/dragonCompanion'
 import { refreshFeatureDescriptions } from '@/lib/featureRefresh'
+import { syncClassResources } from '@/lib/classResources'
 import { maxAttunementSlots } from '@/lib/calculations'
 import type { SpellRow } from '@/lib/applyFeat'
 import { getSubclassSpells, getClassChoiceData } from '@/lib/phbData'
 import { parseRaceSubrace, getRaceData, applySubrace } from '@/lib/raceData'
 import { FEAT_FIXED_SPELLS } from '@/lib/featData'
 import { getSpellDetail, getAllSpells, formatSpellComponents, formatSpellDescription } from '@/lib/dnd5e'
+import { get2024SpellLevel } from '@/lib/spellLists2024'
 import { getSpellcasting2024, getWarlockPactMagic } from '@/lib/spellcastingData'
 import { getClassLevels as getMulticlassLevels, getMulticlassCasterLevel, getMulticlassSpellSlots, isMulticlassed } from '@/lib/multiclass'
 import { JoinCampaignModal } from '@/components/campaign/JoinCampaignModal'
@@ -100,8 +102,10 @@ export function DashboardPage() {
       character.features,
       character.subclass,
     )
-    if (changed) {
-      updateCharacter({ id: character.id, updates: { features: refreshed } })
+    // Class resource pools (Sorcery Points) for characters made before they were tracked.
+    const synced = syncClassResources(character, refreshed)
+    if (changed || synced.changed) {
+      updateCharacter({ id: character.id, updates: { features: synced.features } })
     }
   }, [character?.id])
 
@@ -252,10 +256,17 @@ export function DashboardPage() {
 
       for (const spell of spells) {
         try {
+          // Level first, from the 2024 class lists: this also repairs non-SRD spells that
+          // were saved as cantrips because the API had no entry for them.
+          const listLevel = get2024SpellLevel(spell.name)
+          if (listLevel != null && listLevel !== spell.level) {
+            await updateSpell({ id: spell.id, updates: { level: listLevel } })
+          }
+
           const detail = await getSpellDetail(nameToSlug(spell.name))
           // Guard: require a real description and an exact name match so a mis-resolved
           // or placeholder result can never clobber the stored spell.
-          if (!detail.desc?.length) continue
+          if (detail.placeholder || !detail.desc?.length) continue
           if (detail.name.toLowerCase() !== spell.name.toLowerCase()) continue
 
           const updates: SpellUpdate = {}
@@ -270,7 +281,7 @@ export function DashboardPage() {
           if (detail.school?.name && detail.school.name !== spell.school) updates.school = detail.school.name
           if (typeof detail.concentration === 'boolean' && detail.concentration !== spell.is_concentration) updates.is_concentration = detail.concentration
           if (typeof detail.ritual === 'boolean' && detail.ritual !== spell.is_ritual) updates.is_ritual = detail.ritual
-          if (typeof detail.level === 'number' && detail.level !== spell.level) updates.level = detail.level
+          if (typeof detail.level === 'number' && detail.level !== (listLevel ?? spell.level)) updates.level = detail.level
           if (newHigher !== spell.higher_levels) updates.higher_levels = newHigher
 
           if (Object.keys(updates).length > 0) {

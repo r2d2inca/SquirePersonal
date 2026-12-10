@@ -1,3 +1,5 @@
+import { Bold } from 'lucide-react'
+import { insertMarkdown } from '@/lib/insertMarkdown'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { Input } from '@/components/ui/Input'
@@ -500,7 +502,25 @@ export function InventoryForm({ open, onClose, onSubmit, initialData, title }: I
               How the item is used. Adds a line to the description so it shows on the sheet and the AI assistant knows whether it's an action, bonus action, or reaction.
             </p>
           </div>
-          <Textarea label="Description" rows={4} {...register('description')} />
+          <div>
+            <Textarea label="Description" rows={4} {...register('description')} />
+            <div className="flex items-center gap-2 mt-1">
+              <button
+                type="button"
+                onClick={(e) => {
+                  const field = e.currentTarget.form?.elements.namedItem('description')
+                  if (field instanceof HTMLTextAreaElement) insertMarkdown(field, '**', '**')
+                }}
+                className="flex items-center gap-1 px-2 py-1 rounded text-xs font-display uppercase bg-parchment-200 text-ink-700 hover:bg-parchment-300 cursor-pointer transition-colors"
+                title="Bold the selected text"
+              >
+                <Bold size={12} /> Bold
+              </button>
+              <span className="text-xs text-ink-500">
+                Select text and press Bold, or wrap it in **double asterisks**.
+              </span>
+            </div>
+          </div>
           <Button type="submit" className="w-full">{initialData ? 'Save Changes' : 'Add Item'}</Button>
         </form>
       )}

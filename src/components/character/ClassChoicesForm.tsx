@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
 import { getClassChoiceData, type LocalSubclass, type LocalFeatureOption } from '@/lib/phbData'
-import { getSubclassLabel } from '@/lib/classChoices'
+import { getSubclassLabel, optionUnavailableReason } from '@/lib/classChoices'
 import type { Feature } from '@/lib/types/database'
 
 interface ClassChoicesFormProps {
@@ -15,6 +15,11 @@ interface ClassChoicesFormProps {
   type: 'subclass' | 'feature'
   featureIndex?: string
   featureLabel?: string
+  /** Level in the class this choice belongs to: gates options with a level prerequisite. */
+  classLevel?: number
+  /** Option indexes already known: hidden unless repeatable, and they satisfy prerequisites. */
+  ownedIndexes?: Set<string>
+  existingFeatureNames?: string[]
   onSelectSubclass: (name: string, description: string) => void
   onAddFeature: (feature: Feature) => void
 }
@@ -26,6 +31,9 @@ export function ClassChoicesForm({
   type,
   featureIndex,
   featureLabel,
+  classLevel,
+  ownedIndexes,
+  existingFeatureNames = [],
   onSelectSubclass,
   onAddFeature,
 }: ClassChoicesFormProps) {
@@ -84,12 +92,21 @@ export function ClassChoicesForm({
 
   function confirmFeature() {
     if (!selectedFeature) return
+    // A repeatable option taken again gets a numbered name so both copies are kept.
+    const copies = existingFeatureNames.filter(
+      n => n === selectedFeature.name || n.startsWith(`${selectedFeature.name} (`)
+    ).length
     onAddFeature({
-      name: selectedFeature.name,
+      name: copies > 0 ? `${selectedFeature.name} (${copies + 1})` : selectedFeature.name,
       description: selectedFeature.description,
       source: `${characterClass} Choice`,
     })
     onClose()
+  }
+
+  function lockedReason(option: LocalFeatureOption): string | null {
+    if (classLevel == null) return null
+    return optionUnavailableReason(option, classLevel, ownedIndexes ?? new Set(), featureOptions)
   }
 
   function submitManual() {
@@ -110,9 +127,9 @@ export function ClassChoicesForm({
   const filteredSubclasses = subclasses.filter((s) =>
     s.name.toLowerCase().includes(searchQuery.toLowerCase())
   )
-  const filteredOptions = featureOptions.filter((o) =>
-    o.name.toLowerCase().includes(searchQuery.toLowerCase())
-  )
+  const filteredOptions = featureOptions
+    .filter((o) => o.repeatable || !ownedIndexes?.has(o.index))
+    .filter((o) => o.name.toLowerCase().includes(searchQuery.toLowerCase()))
 
   // Check if we have options to show at all (some feature choices like Expertise have no predefined list)
   const hasNoOptions = type === 'feature' && featureOptions.length === 0
@@ -191,10 +208,16 @@ export function ClassChoicesForm({
               {selectedFeature && (
                 <div className="border border-gold-400 bg-gold-100/30 rounded-lg p-4 space-y-3">
                   <h4 className="font-display text-lg text-ink-900">{selectedFeature.name}</h4>
+                  {selectedFeature.prerequisite && (
+                    <p className="text-xs text-ink-500">Prerequisite: {selectedFeature.prerequisite}</p>
+                  )}
                   <p className="text-sm text-ink-700 whitespace-pre-wrap">
                     {selectedFeature.description}
                   </p>
-                  <Button onClick={confirmFeature} className="w-full">
+                  {lockedReason(selectedFeature) && (
+                    <p className="text-xs text-danger">{lockedReason(selectedFeature)}. You don't meet this prerequisite yet.</p>
+                  )}
+                  <Button onClick={confirmFeature} className="w-full" disabled={!!lockedReason(selectedFeature)}>
                     <Check size={14} className="mr-1" /> Select {selectedFeature.name}
                   </Button>
                   <button
@@ -243,7 +266,12 @@ export function ClassChoicesForm({
                           onClick={() => handleSelectFeatureOption(option)}
                           className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-gold-100/50 border-b border-parchment-200 last:border-b-0 transition-colors cursor-pointer"
                         >
-                          <span className="font-body text-sm text-ink-900">{option.name}</span>
+                          <span className={`font-body text-sm ${lockedReason(option) ? 'text-ink-400' : 'text-ink-900'}`}>{option.name}</span>
+                          {(lockedReason(option) || option.prerequisite) && (
+                            <span className="text-xs text-ink-400 text-right ml-3">
+                              {lockedReason(option) ?? option.prerequisite}
+                            </span>
+                          )}
                         </button>
                       ))
                     )

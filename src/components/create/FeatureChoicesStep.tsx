@@ -1,38 +1,41 @@
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
-import { Check } from 'lucide-react'
-
-interface FeatureOption {
-  index: string
-  name: string
-  description: string
-}
-
-interface FeatureChoice {
-  id: string
-  label: string
-  minLevel: number
-  options: FeatureOption[]
-}
+import { Check, Lock } from 'lucide-react'
+import { picksNeeded, optionUnavailableReason } from '@/lib/classChoices'
+import type { ClassFeatureChoice } from '@/lib/phbData'
 
 interface FeatureChoicesStepProps {
-  choices: FeatureChoice[]
+  choices: ClassFeatureChoice[]
   selections: Record<string, string[]>
   onSelectionsChange: (selections: Record<string, string[]>) => void
+  /** Level in the class these choices belong to. Sets how many picks each choice gets. */
+  classLevel: number
+  /** Per-choice pick count override (level-up: only the newly gained picks). */
+  picksOverride?: Record<string, number>
+  /** Option indexes already known, per choice: hidden from the list, but they satisfy prerequisites. */
+  alreadyOwned?: Record<string, string[]>
 }
 
 export function FeatureChoicesStep({
   choices,
   selections,
   onSelectionsChange,
+  classLevel,
+  picksOverride,
+  alreadyOwned,
 }: FeatureChoicesStepProps) {
-  function toggleOption(choiceId: string, optionIndex: string) {
-    const current = selections[choiceId] ?? []
+  function toggleOption(choice: ClassFeatureChoice, optionIndex: string, max: number) {
+    const current = selections[choice.id] ?? []
     if (current.includes(optionIndex)) {
-      onSelectionsChange({ ...selections, [choiceId]: current.filter(s => s !== optionIndex) })
-    } else {
-      // Single-select by default: replace selection
-      onSelectionsChange({ ...selections, [choiceId]: [optionIndex] })
+      // Deselecting an option also drops anything that depended on it.
+      const next = current.filter(s => s !== optionIndex)
+        .filter(s => choice.options.find(o => o.index === s)?.requires !== optionIndex
+          || (alreadyOwned?.[choice.id] ?? []).includes(optionIndex))
+      onSelectionsChange({ ...selections, [choice.id]: next })
+    } else if (max === 1) {
+      onSelectionsChange({ ...selections, [choice.id]: [optionIndex] })
+    } else if (current.length < max) {
+      onSelectionsChange({ ...selections, [choice.id]: [...current, optionIndex] })
     }
   }
 
@@ -41,7 +44,7 @@ export function FeatureChoicesStep({
       {choices.map(choice => {
         if (choice.options.length === 0) {
           return (
-            <Card key={choice.id}>
+            <Card key={choice.id} hover={false}>
               <div className="flex items-center gap-2 mb-2">
                 <Badge variant="gold">Lvl {choice.minLevel}</Badge>
                 <span className="font-display text-sm text-ink-900">{choice.label}</span>
@@ -52,32 +55,56 @@ export function FeatureChoicesStep({
         }
 
         const selected = selections[choice.id] ?? []
+        const owned = alreadyOwned?.[choice.id] ?? []
+        const max = picksNeeded(choice, classLevel, picksOverride)
+        const known = new Set([...owned, ...selected])
+        const atMax = selected.length >= max
+        const visible = choice.options.filter(o => o.repeatable || !owned.includes(o.index))
 
         return (
-          <Card key={choice.id}>
-            <div className="flex items-center gap-2 mb-3">
+          <Card key={choice.id} hover={false}>
+            <div className="flex items-center gap-2 mb-3 flex-wrap">
               <Badge variant="gold">Lvl {choice.minLevel}</Badge>
               <span className="font-display text-sm text-ink-900">{choice.label}</span>
-              <Badge variant={selected.length > 0 ? 'gold' : 'default'}>
-                {selected.length} selected
+              <Badge variant={selected.length === max ? 'gold' : 'default'}>
+                {selected.length}/{max} selected
               </Badge>
             </div>
-            <div className="space-y-2">
-              {choice.options.map(option => {
+            {max > 1 && (
+              <p className="text-xs text-ink-500 mb-3">Choose {max}.</p>
+            )}
+            <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+              {visible.map(option => {
                 const isSelected = selected.includes(option.index)
+                const lockedReason = optionUnavailableReason(option, classLevel, known, choice.options)
+                const disabled = !isSelected && (!!lockedReason || (atMax && max > 1))
                 return (
                   <button
                     key={option.index}
-                    onClick={() => toggleOption(choice.id, option.index)}
-                    className={`w-full p-3 rounded-lg border-2 text-left cursor-pointer transition-all ${
-                      isSelected ? 'border-gold-400 bg-gold-100/50' : 'border-parchment-300 hover:border-parchment-400'
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => toggleOption(choice, option.index, max)}
+                    className={`w-full p-3 rounded-lg border-2 text-left transition-all ${
+                      isSelected
+                        ? 'border-gold-400 bg-gold-100/50 cursor-pointer'
+                        : disabled
+                          ? 'border-parchment-300 opacity-50 cursor-not-allowed'
+                          : 'border-parchment-300 hover:border-parchment-400 cursor-pointer'
                     }`}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-display text-sm text-ink-900">{option.name}</span>
                       {isSelected && <Check size={14} className="text-gold-500" />}
+                      {lockedReason && !isSelected && (
+                        <span className="flex items-center gap-1 text-xs text-ink-500">
+                          <Lock size={11} /> {lockedReason}
+                        </span>
+                      )}
+                      {!lockedReason && option.prerequisite && (
+                        <span className="text-xs text-ink-400">{option.prerequisite}</span>
+                      )}
                     </div>
-                    <p className="text-xs text-ink-600 mt-1">{option.description}</p>
+                    <p className="text-xs text-ink-600 mt-1 whitespace-pre-wrap">{option.description}</p>
                   </button>
                 )
               })}

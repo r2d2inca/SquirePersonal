@@ -37,7 +37,7 @@ const WIZARD_SPELLS: SpellListEntry[] = [
   ...spells(5, ['Animate Objects', "Bigby's Hand", 'Cloudkill', 'Cone of Cold', 'Conjure Elemental', 'Contact Other Plane', 'Control Winds', 'Creation', 'Dawn', 'Dominate Person', 'Dream', 'Enervation', 'Far Step', 'Geas', 'Hold Monster', 'Immolation', 'Legend Lore', 'Mislead', 'Modify Memory', 'Passwall', 'Planar Binding', "Rary's Telepathic Bond", 'Scrying', 'Seeming', 'Steel Wind Strike', 'Summon Draconic Spirit', 'Synaptic Static', 'Telekinesis', 'Teleportation Circle', 'Transmute Rock', 'Wall of Force', 'Wall of Light', 'Wall of Stone']),
   ...spells(6, ['Arcane Gate', 'Chain Lightning', 'Circle of Death', 'Contingency', 'Create Undead', 'Disintegrate', "Drawmij's Instant Summons", 'Eyebite', "Fizban's Platinum Shield", 'Flesh to Stone', 'Globe of Invulnerability', 'Guards and Wards', 'Magic Jar', 'Mass Suggestion', 'Mental Prison', 'Move Earth', "Otiluke's Freezing Sphere", "Otto's Irresistible Dance", 'Programmed Illusion', 'Scatter', 'Soul Cage', 'Summon Fiend', 'Sunbeam', "Tasha's Otherworldly Guise", "Tenser's Transformation", 'True Seeing', 'Wall of Ice']),
   ...spells(7, ['Crown of Stars', 'Delayed Blast Fireball', 'Draconic Transformation', 'Etherealness', 'Finger of Death', 'Forcecage', 'Mirage Arcane', "Mordenkainen's Magnificent Mansion", "Mordenkainen's Sword", 'Plane Shift', 'Prismatic Spray', 'Project Image', 'Reverse Gravity', 'Sequester', 'Simulacrum', 'Symbol', 'Teleport', 'Whirlwind']),
-  ...spells(8, ["Abi-Dalzim's Horrid Wilting", 'Antimagic Field', 'Antipathy/Sympathy', 'Clone', 'Control Weather', 'Demiplane', 'Dominate Monster', 'Feeblemind', 'Incendiary Cloud', 'Maze', 'Mind Blank', 'Power Word: Stun', 'Sunburst', 'Telepathy']),
+  ...spells(8, ["Abi-Dalzim's Horrid Wilting", 'Antimagic Field', 'Antipathy/Sympathy', 'Clone', 'Control Weather', 'Demiplane', 'Dominate Monster', 'Befuddlement', 'Incendiary Cloud', 'Maze', 'Mind Blank', 'Power Word: Stun', 'Sunburst', 'Telepathy']),
   ...spells(9, ['Astral Projection', 'Blade of Disaster', 'Foresight', 'Gate', 'Imprisonment', 'Mass Polymorph', 'Meteor Swarm', 'Power Word: Kill', 'Prismatic Wall', 'Psychic Scream', 'Shapechange', 'Time Stop', 'True Polymorph', 'Weird', 'Wish']),
 ]
 
@@ -67,7 +67,7 @@ const BARD_SPELLS: SpellListEntry[] = [
   ...spells(5, ['Animate Objects', 'Awaken', 'Dominate Person', 'Dream', 'Geas', 'Greater Restoration', 'Hold Monster', 'Legend Lore', 'Mass Cure Wounds', 'Mislead', 'Modify Memory', 'Planar Binding', 'Raise Dead', "Rary's Telepathic Bond", 'Scrying', 'Seeming', 'Synaptic Static', 'Teleportation Circle']),
   ...spells(6, ['Eyebite', 'Find the Path', 'Guards and Wards', "Heroes' Feast", 'Mass Suggestion', "Otto's Irresistible Dance", 'Programmed Illusion', 'True Seeing']),
   ...spells(7, ['Etherealness', 'Forcecage', 'Mirage Arcane', "Mordenkainen's Magnificent Mansion", "Mordenkainen's Sword", 'Prismatic Spray', 'Project Image', 'Regenerate', 'Resurrection', 'Symbol', 'Teleport']),
-  ...spells(8, ['Antipathy/Sympathy', 'Dominate Monster', 'Feeblemind', 'Glibness', 'Mind Blank', 'Power Word: Stun']),
+  ...spells(8, ['Antipathy/Sympathy', 'Dominate Monster', 'Befuddlement', 'Glibness', 'Mind Blank', 'Power Word: Stun']),
   ...spells(9, ['Foresight', 'Mass Polymorph', 'Power Word: Heal', 'Power Word: Kill', 'Prismatic Wall', 'Psychic Scream', 'True Polymorph']),
 ]
 
@@ -82,7 +82,7 @@ const DRUID_SPELLS: SpellListEntry[] = [
   ...spells(5, ['Antilife Shell', 'Awaken', 'Commune with Nature', 'Cone of Cold', 'Conjure Elemental', 'Contagion', 'Control Winds', 'Geas', 'Greater Restoration', 'Insect Plague', 'Maelstrom', 'Mass Cure Wounds', 'Planar Binding', 'Reincarnate', 'Scrying', 'Summon Draconic Spirit', 'Transmute Rock', 'Tree Stride', 'Wall of Stone', 'Wrath of Nature']),
   ...spells(6, ['Bones of the Earth', 'Conjure Fey', 'Druid Grove', 'Find the Path', 'Flesh to Stone', 'Heal', "Heroes' Feast", 'Move Earth', 'Primordial Ward', 'Sunbeam', 'Transport via Plants', 'Wall of Thorns', 'Wind Walk']),
   ...spells(7, ['Draconic Transformation', 'Fire Storm', 'Mirage Arcane', 'Plane Shift', 'Regenerate', 'Reverse Gravity', 'Symbol', 'Whirlwind']),
-  ...spells(8, ['Animal Shapes', 'Antipathy/Sympathy', 'Control Weather', 'Earthquake', 'Feeblemind', 'Incendiary Cloud', 'Sunburst', 'Tsunami']),
+  ...spells(8, ['Animal Shapes', 'Antipathy/Sympathy', 'Control Weather', 'Earthquake', 'Befuddlement', 'Incendiary Cloud', 'Sunburst', 'Tsunami']),
   ...spells(9, ['Foresight', 'Shapechange', 'Storm of Vengeance', 'True Resurrection']),
 ]
 
@@ -112,7 +112,7 @@ const WARLOCK_SPELLS: SpellListEntry[] = [
   ...spells(5, ['Contact Other Plane', 'Danse Macabre', 'Dream', 'Enervation', 'Far Step', 'Hold Monster', 'Infernal Calling', 'Mislead', 'Negative Energy Flood', 'Planar Binding', 'Scrying', 'Synaptic Static', 'Teleportation Circle', 'Wall of Light']),
   ...spells(6, ['Arcane Gate', 'Circle of Death', 'Conjure Fey', 'Create Undead', 'Eyebite', 'Flesh to Stone', 'Mass Suggestion', 'Mental Prison', 'Scatter', 'Soul Cage', 'Summon Fiend', "Tasha's Otherworldly Guise", 'True Seeing']),
   ...spells(7, ['Crown of Stars', 'Etherealness', 'Finger of Death', 'Forcecage', 'Plane Shift']),
-  ...spells(8, ['Demiplane', 'Dominate Monster', 'Feeblemind', 'Glibness', 'Maddening Darkness', 'Power Word: Stun']),
+  ...spells(8, ['Demiplane', 'Dominate Monster', 'Befuddlement', 'Glibness', 'Maddening Darkness', 'Power Word: Stun']),
   ...spells(9, ['Astral Projection', 'Blade of Disaster', 'Foresight', 'Gate', 'Imprisonment', 'Power Word: Kill', 'Psychic Scream', 'True Polymorph', 'Weird']),
 ]
 
@@ -120,7 +120,7 @@ const WARLOCK_SPELLS: SpellListEntry[] = [
 
 const PALADIN_SPELLS: SpellListEntry[] = [
   ...spells(1, ['Bless', 'Ceremony', 'Command', 'Compelled Duel', 'Cure Wounds', 'Detect Evil and Good', 'Detect Magic', 'Detect Poison and Disease', 'Divine Favor', 'Heroism', 'Protection from Evil and Good', 'Purify Food and Drink', 'Searing Smite', 'Shield of Faith', 'Thunderous Smite', 'Wrathful Smite']),
-  ...spells(2, ['Aid', 'Branding Smite', 'Find Steed', 'Gentle Repose', 'Lesser Restoration', 'Locate Object', 'Magic Weapon', 'Prayer of Healing', 'Protection from Poison', 'Warding Bond', 'Zone of Truth']),
+  ...spells(2, ['Aid', 'Shining Smite', 'Find Steed', 'Gentle Repose', 'Lesser Restoration', 'Locate Object', 'Magic Weapon', 'Prayer of Healing', 'Protection from Poison', 'Warding Bond', 'Zone of Truth']),
   ...spells(3, ['Aura of Vitality', 'Blinding Smite', 'Create Food and Water', "Crusader's Mantle", 'Daylight', 'Dispel Magic', 'Elemental Weapon', 'Magic Circle', 'Remove Curse', 'Revivify', 'Spirit Shroud']),
   ...spells(4, ['Aura of Life', 'Aura of Purity', 'Banishment', 'Death Ward', 'Find Greater Steed', 'Locate Creature', 'Staggering Smite']),
   ...spells(5, ['Banishing Smite', 'Circle of Power', 'Destructive Wave', 'Dispel Evil and Good', 'Geas', 'Holy Weapon', 'Raise Dead', 'Summon Celestial']),
@@ -169,4 +169,52 @@ export function get2024SpellList(className: string): SpellListEntry[] | null {
 /** Check if a class has a 2024 spell list override */
 export function has2024SpellList(className: string): boolean {
   return className.toLowerCase() in CLASS_SPELL_LISTS
+}
+
+// ─── Authoritative spell levels ───
+
+/** Normalise a spell name or slug to the slug form used by the lists above. */
+export function spellSlug(nameOrIndex: string): string {
+  return toIndex(nameOrIndex.trim())
+}
+
+let levelBySlug: Map<string, number> | null = null
+
+/**
+ * The 2024 level of a spell (0 = cantrip), looked up across every class list.
+ * Returns null for spells on no class list (species/feat-only spells, homebrew).
+ *
+ * This is the source of truth for spell level: the SRD API only covers SRD spells, so
+ * anything else (Witch Bolt, Summon Undead, Infernal Calling…) must get its level here
+ * rather than defaulting to cantrip.
+ */
+export function get2024SpellLevel(nameOrIndex: string): number | null {
+  if (!levelBySlug) {
+    levelBySlug = new Map()
+    for (const list of Object.values(CLASS_SPELL_LISTS)) {
+      for (const s of list) {
+        if (!levelBySlug.has(s.index)) levelBySlug.set(s.index, s.level)
+      }
+    }
+  }
+  return levelBySlug.get(spellSlug(nameOrIndex)) ?? null
+}
+
+/** The spell's name as the 2024 Player's Handbook prints it ("Bigby's Hand"), if listed. */
+export function get2024SpellName(nameOrIndex: string): string | null {
+  const slug = spellSlug(nameOrIndex)
+  for (const list of Object.values(CLASS_SPELL_LISTS)) {
+    const hit = list.find(s => s.index === slug)
+    if (hit) return hit.name
+  }
+  return null
+}
+
+/** Every spell on any class list, de-duplicated by slug. */
+export function getAll2024ListSpells(): SpellListEntry[] {
+  const seen = new Map<string, SpellListEntry>()
+  for (const list of Object.values(CLASS_SPELL_LISTS)) {
+    for (const s of list) if (!seen.has(s.index)) seen.set(s.index, s)
+  }
+  return [...seen.values()]
 }

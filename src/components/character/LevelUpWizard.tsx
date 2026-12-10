@@ -29,6 +29,10 @@ import { getClassChoiceData } from '@/lib/phbData'
 import { getClassLevels, isMulticlassed, updateMulticlassData, formatClassDisplay, buildHitDiceTotal, MULTICLASS_PROFICIENCIES, type ClassLevel } from '@/lib/multiclass'
 import { CLASSES } from '@/lib/constants'
 import { WeaponMasteryStep } from '@/components/create/WeaponMasteryStep'
+import { FeatureChoicesStep } from '@/components/create/FeatureChoicesStep'
+import { getPicksAllowed, getOwnedPicks, ownedOptionIndexes, classLevelOf } from '@/lib/classChoices'
+import { applySorcererResources } from '@/lib/classResources'
+import { isSubclassMarkerFeature } from '@/lib/featureRefresh'
 import { FeatExtrasUI } from '@/components/create/FeatExtrasUI'
 import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
@@ -43,7 +47,7 @@ interface LevelUpWizardProps {
   onLevelUp: (characterUpdates: CharacterUpdate, newSpellSlots: { level: number; total: number }[], newSpells?: { name: string; level: number; school: string; casting_time: string; range: string; components: string; duration: string; is_concentration: boolean; is_ritual: boolean; description: string; higher_levels: string; source: string }[]) => Promise<void> | void
 }
 
-type Step = 'overview' | 'class-choice' | 'hp' | 'features' | 'subclass' | 'asi' | 'weapon-mastery' | 'dragon-rider' | 'new-spells' | 'spells' | 'confirm'
+type Step = 'overview' | 'class-choice' | 'hp' | 'features' | 'subclass' | 'class-picks' | 'asi' | 'weapon-mastery' | 'dragon-rider' | 'new-spells' | 'spells' | 'confirm'
 
 export function LevelUpWizard({ open, onClose, character, currentSpellSlots, existingSpells = [], onLevelUp }: LevelUpWizardProps) {
   const newLevel = character.level + 1
@@ -80,6 +84,9 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
   // Subclass selection (for classes that gain subclass at this level)
   const [selectedSubclass, setSelectedSubclass] = useState<string | null>(character.subclass)
 
+  // Metamagic / Eldritch Invocation picks gained at this level
+  const [classPickSelections, setClassPickSelections] = useState<Record<string, string[]>>({})
+
   // Spell selection on level-up
   const [newSpellPicks, setNewSpellPicks] = useState<string[]>([])
   const [availableSpellList, setAvailableSpellList] = useState<SRDSpellSummary[]>([])
@@ -104,6 +111,7 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
     setFeatSearch('')
     setFeatExtras({})
     setNewSpellPicks([])
+    setClassPickSelections({})
     setSpellSearchQuery('')
     setLevelUpClass(character.class)
     setNewMulticlass(null)
@@ -153,7 +161,9 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
   const hasASI = levelData?.features.some((f) => f.name.includes('Ability Score Improvement')) ?? false
   const hasSubclassFeature = levelData?.features.some((f) => f.name.toLowerCase().includes('subclass feature')) ?? false
   const nonASIFeatures = featureDetails.filter((f) =>
-    !f.name.includes('Ability Score Improvement') && !f.name.toLowerCase().includes('subclass feature')
+    !f.name.includes('Ability Score Improvement')
+    && !f.name.toLowerCase().includes('subclass feature')
+    && !isSubclassMarkerFeature(f.name)
   )
 
   const newSlots = getNewSpellSlots(prevLevelData?.spellcasting, levelData?.spellcasting)
@@ -292,6 +302,21 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
       pendingFeatSpells.push(...applied.spellSlugs)
     }
 
+    // Metamagic / Eldritch Invocation picks
+    for (const pending of pendingClassPicks) {
+      for (const optIndex of classPickSelections[pending.choice.id] ?? []) {
+        const opt = pending.choice.options.find(o => o.index === optIndex)
+        if (!opt) continue
+        // A repeatable option taken again gets a numbered name so it doesn't replace the first.
+        const copies = character.features.filter(f => f.name === opt.name || f.name.startsWith(`${opt.name} (`)).length
+        newFeatures.push({
+          name: copies > 0 ? `${opt.name} (${copies + 1})` : opt.name,
+          description: opt.description,
+          source: `${effectiveClass} Choice`,
+        })
+      }
+    }
+
     // Dragon-Rider: save Patron's Gift and Signature Weapon tier choices
     if (isDragonRider) {
       if (getsSignatureTier && (drSignatureName.trim() || drSignatureDesc.trim())) {
@@ -357,6 +382,13 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
         ef => !newFeatures.some(nf => nf.name === ef.name && nf.source === ef.source)
       )
       updates.features = [...existingFiltered, ...newFeatures]
+    }
+
+    // Sorcery Points grow with Sorcerer level; Sorcerous Restoration arrives at 5.
+    {
+      const sorcererLevel = classIndex === 'sorcerer' ? classLevelAfter : classLevelOf(character, 'sorcerer')
+      const synced = applySorcererResources(updates.features ?? character.features, sorcererLevel)
+      if (synced.changed) updates.features = synced.features
     }
 
     // Feat resources tied to Proficiency Bonus (Lucky, Spellfire Spark) grow when it does.
@@ -484,11 +516,33 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
     && newLevel >= classChoiceData.subclassLevel
     && !character.subclass
 
+  // Level in the class gaining this level, after the level-up
+  const classLevelAfter = newMulticlass
+    ? 1
+    : isAlreadyMulticlassed
+      ? (existingClassLevels.find(cl => cl.class === effectiveClass)?.level ?? 0) + 1
+      : newLevel
+
+  // Multi-pick class choices (Metamagic, Eldritch Invocations) the character is short on
+  // at the new level. Counts what they already know, so a character who is behind catches up.
+  const pendingClassPicks = (classChoiceData?.featureChoices ?? [])
+    .filter(fc => fc.picksByLevel && fc.options.length > 0)
+    .map(fc => ({
+      choice: fc,
+      gained: Math.max(0, getPicksAllowed(fc, classLevelAfter) - getOwnedPicks(character.features, fc).length),
+      owned: [...ownedOptionIndexes(character.features, fc)],
+    }))
+    .filter(p => p.gained > 0)
+  const classPicksComplete = pendingClassPicks.every(p =>
+    (classPickSelections[p.choice.id]?.length ?? 0) === p.gained
+  )
+
   const steps: Step[] = ['overview']
   if (showMulticlassOption || isAlreadyMulticlassed) steps.push('class-choice')
   steps.push('hp')
   if (nonASIFeatures.length > 0 || hasSubclassFeature) steps.push('features')
   if (needsSubclassChoice) steps.push('subclass')
+  if (pendingClassPicks.length > 0) steps.push('class-picks')
   if (hasASI) steps.push('asi')
   if (gainedMasterySlots > 0) steps.push('weapon-mastery')
   if (hasDragonRiderStep) steps.push('dragon-rider')
@@ -759,6 +813,26 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
                   </button>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* ─── Class Picks Step (Metamagic, Invocations) ─── */}
+          {step === 'class-picks' && (
+            <div className="space-y-4">
+              <SectionHeader>Class Choices</SectionHeader>
+              <p className="text-sm text-ink-500">
+                {pendingClassPicks.map(p =>
+                  `Choose ${p.gained} new ${p.choice.label}${p.gained !== 1 ? ' options' : ' option'}`
+                ).join('. ')}. To swap out one you already know, remove it under Class Choices on the Features tab and add its replacement there.
+              </p>
+              <FeatureChoicesStep
+                choices={pendingClassPicks.map(p => p.choice)}
+                selections={classPickSelections}
+                onSelectionsChange={setClassPickSelections}
+                classLevel={classLevelAfter}
+                picksOverride={Object.fromEntries(pendingClassPicks.map(p => [p.choice.id, p.gained]))}
+                alreadyOwned={Object.fromEntries(pendingClassPicks.map(p => [p.choice.id, p.owned]))}
+              />
             </div>
           )}
 
@@ -1205,7 +1279,7 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
                 <ArrowUp size={14} className="mr-1" /> {saving ? 'Saving...' : 'Confirm Level Up'}
               </Button>
             ) : (
-              <Button onClick={nextStep}>
+              <Button onClick={nextStep} disabled={step === 'class-picks' && !classPicksComplete}>
                 Next <ChevronRight size={14} className="ml-1" />
               </Button>
             )}

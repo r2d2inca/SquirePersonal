@@ -22,20 +22,68 @@ export interface LocalFeatureOption {
   index: string
   name: string
   description: string
+  /** Class level required before this option can be taken. */
+  minLevel?: number
+  /** Index of another option in the same list that must already be known. */
+  requires?: string
+  /** Human-readable prerequisite, shown next to the option. */
+  prerequisite?: string
+  /** Can be taken more than once (e.g. once per cantrip). */
+  repeatable?: boolean
+}
+
+export interface ClassFeatureChoice {
+  id: string
+  label: string
+  featureIndex: string
+  minLevel: number
+  options: LocalFeatureOption[]
+  /**
+   * How many options the class knows in total, as ascending [classLevel, total] steps.
+   * Omitted = a single pick (fighting styles).
+   */
+  picksByLevel?: [number, number][]
 }
 
 export interface ClassChoiceData {
   subclassLabel: string
   subclassLevel: number
   subclasses: LocalSubclass[]
-  featureChoices: {
-    id: string
-    label: string
-    featureIndex: string
-    minLevel: number
-    options: LocalFeatureOption[]
-  }[]
+  featureChoices: ClassFeatureChoice[]
 }
+
+// ─── Eldritch Invocations (2024 PHB) ───
+
+const ELDRITCH_INVOCATIONS: LocalFeatureOption[] = [
+  { index: 'invocation-agonizing-blast', name: 'Agonizing Blast', minLevel: 2, repeatable: true, prerequisite: 'Level 2+, a Warlock cantrip that deals damage', description: 'Choose one of your known Warlock cantrips that deals damage. You add your Charisma modifier to that cantrip\'s damage rolls. Repeatable: you can take this invocation more than once, choosing a different cantrip each time. Note which cantrip it applies to in your notes.' },
+  { index: 'invocation-armor-of-shadows', name: 'Armor of Shadows', description: 'You can cast Mage Armor on yourself without expending a spell slot.' },
+  { index: 'invocation-ascendant-step', name: 'Ascendant Step', minLevel: 5, prerequisite: 'Level 5+', description: 'You can cast Levitate on yourself without expending a spell slot.' },
+  { index: 'invocation-devils-sight', name: "Devil's Sight", minLevel: 2, prerequisite: 'Level 2+', description: 'You can see normally in Dim Light and Darkness, both magical and nonmagical, within 120 feet of yourself.' },
+  { index: 'invocation-devouring-blade', name: 'Devouring Blade', minLevel: 12, requires: 'invocation-thirsting-blade', prerequisite: 'Level 12+, Thirsting Blade', description: 'The Extra Attack of your Thirsting Blade invocation confers two extra attacks rather than one.' },
+  { index: 'invocation-eldritch-mind', name: 'Eldritch Mind', description: 'You have Advantage on Constitution saving throws that you make to maintain Concentration.' },
+  { index: 'invocation-eldritch-smite', name: 'Eldritch Smite', minLevel: 5, requires: 'invocation-pact-of-the-blade', prerequisite: 'Level 5+, Pact of the Blade', description: 'Once per turn when you hit a creature with your pact weapon, you can expend a Pact Magic spell slot to deal an extra 1d8 Force damage to the target, plus another 1d8 per level of the spell slot, and you can give the target the Prone condition if it is Huge or smaller.' },
+  { index: 'invocation-eldritch-spear', name: 'Eldritch Spear', minLevel: 2, repeatable: true, prerequisite: 'Level 2+, a Warlock cantrip that deals damage', description: 'Choose one of your known Warlock cantrips that deals damage and has a range of 10+ feet. When you cast that spell, its range increases by a number of feet equal to 30 times your Warlock level. Repeatable: you can take this invocation more than once, choosing a different cantrip each time. Note which cantrip it applies to in your notes.' },
+  { index: 'invocation-fiendish-vigor', name: 'Fiendish Vigor', minLevel: 2, prerequisite: 'Level 2+', description: 'You can cast False Life on yourself without expending a spell slot. When you cast the spell with this feature, you don\'t roll the die for the Temporary Hit Points; you automatically get the highest number on the die.' },
+  { index: 'invocation-gaze-of-two-minds', name: 'Gaze of Two Minds', minLevel: 5, prerequisite: 'Level 5+', description: 'You can use a Bonus Action to touch a willing creature and perceive through its senses until the end of your next turn. As long as the creature is on the same plane of existence as you, you can take a Bonus Action on subsequent turns to maintain this connection, extending the duration until the end of your next turn. The connection ends if you don\'t maintain it in this way. While perceiving through the other creature\'s senses, you benefit from any special senses possessed by that creature, and you can cast spells as if you were in your space or the other creature\'s space if the two of you are within 60 feet of each other.' },
+  { index: 'invocation-gift-of-the-depths', name: 'Gift of the Depths', minLevel: 5, prerequisite: 'Level 5+', description: 'You can breathe underwater, and you gain a Swim Speed equal to your Speed. You can also cast Water Breathing once without expending a spell slot. You regain the ability to cast it in this way again when you finish a Long Rest.' },
+  { index: 'invocation-gift-of-the-protectors', name: 'Gift of the Protectors', minLevel: 9, requires: 'invocation-pact-of-the-tome', prerequisite: 'Level 9+, Pact of the Tome', description: 'A new page appears in your Book of Shadows when you conjure it. With your permission, a creature can take an action to write its name on that page, which can contain a number of names equal to your Charisma modifier (minimum of one name). When any creature whose name is on the page is reduced to 0 Hit Points but not killed outright, the creature magically drops to 1 Hit Point instead. Once this magic is triggered, no creature can benefit from it until you finish a Long Rest. As a Magic action, you can erase a name on the page by touching it.' },
+  { index: 'invocation-investment-of-the-chain-master', name: 'Investment of the Chain Master', minLevel: 5, requires: 'invocation-pact-of-the-chain', prerequisite: 'Level 5+, Pact of the Chain', description: 'When you cast Find Familiar, you infuse the summoned familiar with a measure of your eldritch power, granting it these benefits.\n\nAerial or Aquatic: the familiar gains either a Fly Speed or a Swim Speed (your choice) of 40 feet.\n\nQuick Attack: as a Bonus Action, you can command the familiar to take the Attack action.\n\nNecrotic or Radiant Damage: whenever the familiar deals Bludgeoning, Piercing, or Slashing damage, you can make it deal Necrotic or Radiant damage instead.\n\nYour Save DC: if the familiar forces a creature to make a saving throw, it uses your spell save DC.\n\nResistance: when the familiar takes damage, you can take a Reaction to grant it Resistance against that damage.' },
+  { index: 'invocation-lessons-of-the-first-ones', name: 'Lessons of the First Ones', minLevel: 2, repeatable: true, prerequisite: 'Level 2+', description: 'You have received knowledge from an elder entity of the multiverse, allowing you to gain one Origin feat of your choice. Add the feat itself with Add Feat on the Features tab. Repeatable: you can take this invocation more than once, choosing a different Origin feat each time.' },
+  { index: 'invocation-lifedrinker', name: 'Lifedrinker', minLevel: 9, requires: 'invocation-pact-of-the-blade', prerequisite: 'Level 9+, Pact of the Blade', description: 'Once per turn when you hit a creature with your pact weapon, you can deal an extra 1d6 Necrotic, Psychic, or Radiant damage (your choice) to the creature, and you can expend one of your Hit Point Dice to roll it and regain a number of Hit Points equal to the roll plus your Constitution modifier (minimum of 1 Hit Point).' },
+  { index: 'invocation-mask-of-many-faces', name: 'Mask of Many Faces', minLevel: 2, prerequisite: 'Level 2+', description: 'You can cast Disguise Self without expending a spell slot.' },
+  { index: 'invocation-master-of-myriad-forms', name: 'Master of Myriad Forms', minLevel: 5, prerequisite: 'Level 5+', description: 'You can cast Alter Self without expending a spell slot.' },
+  { index: 'invocation-misty-visions', name: 'Misty Visions', minLevel: 2, prerequisite: 'Level 2+', description: 'You can cast Silent Image without expending a spell slot.' },
+  { index: 'invocation-one-with-shadows', name: 'One with Shadows', minLevel: 5, prerequisite: 'Level 5+', description: 'While you\'re in an area of Dim Light or Darkness, you can cast Invisibility on yourself without expending a spell slot.' },
+  { index: 'invocation-otherworldly-leap', name: 'Otherworldly Leap', minLevel: 2, prerequisite: 'Level 2+', description: 'You can cast Jump on yourself without expending a spell slot.' },
+  { index: 'invocation-pact-of-the-blade', name: 'Pact of the Blade', description: 'As a Bonus Action, you can conjure a pact weapon in your hand (a Simple or Martial Melee weapon of your choice with which you bond) or create a bond with a magic weapon you touch; you can\'t bond with a magic weapon if someone else is attuned to it or another Warlock is bonded with it. Until the bond ends, you have proficiency with the weapon, and you can use it as a Spellcasting Focus.\n\nWhenever you attack with the bonded weapon, you can use your Charisma modifier for the attack and damage rolls instead of Strength or Dexterity; and you can cause the weapon to deal Necrotic, Psychic, or Radiant damage or its normal damage type.\n\nYour bond with the weapon ends if you use this feature\'s Bonus Action again, if the weapon is more than 5 feet away from you for 1 minute or more, or if you die. A conjured weapon disappears when the bond ends.' },
+  { index: 'invocation-pact-of-the-chain', name: 'Pact of the Chain', description: 'You learn the Find Familiar spell and can cast it as a Magic action without expending a spell slot.\n\nWhen you cast the spell, you choose one of the normal forms for your familiar or one of the following special forms: Imp, Pseudodragon, Quasit, Skeleton, Slaad Tadpole, Sphinx of Wonder, Sprite, or Venomous Snake.\n\nAdditionally, when you take the Attack action, you can forgo one of your own attacks to allow your familiar to make one attack of its own with its Reaction.' },
+  { index: 'invocation-pact-of-the-tome', name: 'Pact of the Tome', description: 'Stitching together strands of shadow, you conjure forth a book in your hand at the end of a Short or Long Rest. This Book of Shadows (you determine its appearance) contains eldritch magic that only you can access, granting you the benefits below. The book disappears if you conjure another book with this feature or if you die.\n\nCantrips and Rituals: when the book appears, choose three cantrips and two level 1 spells that have the Ritual tag. The spells can be from any class\'s spell list, and they must be spells you don\'t already have prepared. While the book is on your person, you have the chosen spells prepared, and they function as Warlock spells for you.\n\nSpellcasting Focus: you can use the book as a Spellcasting Focus.' },
+  { index: 'invocation-repelling-blast', name: 'Repelling Blast', minLevel: 2, repeatable: true, prerequisite: 'Level 2+, a Warlock cantrip that deals damage via an attack roll', description: 'Choose one of your known Warlock cantrips that requires an attack roll. When you hit a Large or smaller creature with that cantrip, you can push the creature up to 10 feet straight away from you. Repeatable: you can take this invocation more than once, choosing a different cantrip each time. Note which cantrip it applies to in your notes.' },
+  { index: 'invocation-thirsting-blade', name: 'Thirsting Blade', minLevel: 5, requires: 'invocation-pact-of-the-blade', prerequisite: 'Level 5+, Pact of the Blade', description: 'You gain the Extra Attack feature for your pact weapon only. With that feature, you can attack twice with the weapon instead of once when you take the Attack action on your turn.' },
+  { index: 'invocation-visions-of-distant-realms', name: 'Visions of Distant Realms', minLevel: 9, prerequisite: 'Level 9+', description: 'You can cast Arcane Eye without expending a spell slot.' },
+  { index: 'invocation-whispers-of-the-grave', name: 'Whispers of the Grave', minLevel: 7, prerequisite: 'Level 7+', description: 'You can cast Speak with Dead without expending a spell slot.' },
+  { index: 'invocation-witch-sight', name: 'Witch Sight', minLevel: 15, prerequisite: 'Level 15+', description: 'You have Truesight with a range of 30 feet.' },
+]
 
 // ─── Fighting Style Options ───
 
@@ -402,6 +450,7 @@ export const CLASS_CHOICES: Record<string, ClassChoiceData> = {
         label: 'Metamagic',
         featureIndex: 'sorcerer-metamagic',
         minLevel: 2,
+        picksByLevel: [[2, 2], [10, 4], [17, 6]],
         options: [
           { index: 'metamagic-careful', name: 'Careful Spell', description: 'Protect chosen creatures from your area spells, allowing them to automatically succeed on their saving throws. (1 Sorcery Point)' },
           { index: 'metamagic-distant', name: 'Distant Spell', description: 'Double the range of a spell, or give a touch-range spell a range of 30 feet. (1 Sorcery Point)' },
@@ -491,7 +540,16 @@ export const CLASS_CHOICES: Record<string, ClassChoiceData> = {
         ],
       },
     ],
-    featureChoices: [],
+    featureChoices: [
+      {
+        id: 'eldritch-invocations',
+        label: 'Eldritch Invocation',
+        featureIndex: 'warlock-eldritch-invocations',
+        minLevel: 1,
+        picksByLevel: [[1, 1], [2, 3], [5, 5], [7, 6], [9, 7], [12, 8], [15, 9], [18, 10]],
+        options: ELDRITCH_INVOCATIONS,
+      },
+    ],
   },
 
   wizard: {

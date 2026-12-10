@@ -37,6 +37,9 @@ import { FeatSelectionStep, type FeatLevelChoice } from '@/components/create/Fea
 import { getFeatByName, ORIGIN_FEATS, FEAT_FIXED_SPELLS, FEAT_PROFICIENCY_GRANTS, FEAT_RESOURCES, FEAT_FLAT_HP } from '@/lib/featData'
 import { FeatExtrasUI } from '@/components/create/FeatExtrasUI'
 import { FeatureChoicesStep } from '@/components/create/FeatureChoicesStep'
+import { picksNeeded } from '@/lib/classChoices'
+import { applySorcererResources } from '@/lib/classResources'
+import { isSubclassMarkerFeature } from '@/lib/featureRefresh'
 import { WeaponMasteryStep } from '@/components/create/WeaponMasteryStep'
 import { EchoGuide } from '@/components/create/EchoGuide'
 import {
@@ -477,7 +480,7 @@ export function CharacterCreatePage() {
         return false
       })
       case 'feature-choices': return availableFeatureChoices.every(fc =>
-        (featureChoiceSelections[fc.id]?.length ?? 0) > 0
+        (featureChoiceSelections[fc.id]?.length ?? 0) === Math.min(picksNeeded(fc, startingLevel), fc.options.length)
       )
       case 'weapon-mastery': return selectedWeaponMasteries.length === weaponMasterySlots
       case 'equipment': return true
@@ -531,7 +534,7 @@ export function CharacterCreatePage() {
     // SRD class features (including level 1) — descriptions fetched async in handleCreate
     if (allClassLevels.length > 0) {
       const srdFeatures = collectFeatures(allClassLevels, startingLevel)
-      srdFeatures.forEach(f => features.push({
+      srdFeatures.filter(f => !isSubclassMarkerFeature(f.name)).forEach(f => features.push({
         name: f.name,
         description: `Level ${f.level} class feature`,
         source: selectedClass,
@@ -559,10 +562,15 @@ export function CharacterCreatePage() {
           features.push({
             name: opt.name,
             description: opt.description,
-            source: selectedClass,
+            source: `${selectedClass} Choice`,
           })
         }
       }
+    }
+    // Sorcery Points pool (level 2+) and Sorcerous Restoration use (level 5+)
+    if (selectedClass.toLowerCase() === 'sorcerer') {
+      const withPool = applySorcererResources(features, startingLevel)
+      if (withPool.changed) features.splice(0, features.length, ...withPool.features)
     }
     // Human Versatile origin feat
     if (selectedRace === 'Human' && humanOriginFeat) {
@@ -2307,6 +2315,7 @@ export function CharacterCreatePage() {
               choices={availableFeatureChoices}
               selections={featureChoiceSelections}
               onSelectionsChange={setFeatureChoiceSelections}
+              classLevel={startingLevel}
             />
           </div>
         )}
