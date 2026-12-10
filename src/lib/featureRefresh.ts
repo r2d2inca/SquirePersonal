@@ -13,6 +13,7 @@ import type { Feature } from './types/database'
 // corrected feature (re-added by the refresh below) doesn't leave a stale duplicate.
 const SUPERSEDED_FEATURE_NAMES = new Set<string>([
   'Purity of Spirit', // Oath of Devotion L15 → replaced by Smite of Protection (2024 PHB)
+  'Spell Bombardment', // Wild Magic L14 (2014) → replaced by Tamed Surge at L18 (2024 PHB)
 ])
 
 /**

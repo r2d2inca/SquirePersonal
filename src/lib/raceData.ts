@@ -38,6 +38,8 @@ export interface RaceData {
   extraLanguageSlots?: number
   /** Number of additional skill proficiency choices from this species (e.g. Human Skillful) */
   skillChoiceCount?: number
+  /** When set, the species skill choices come from this list only (default: any skill) */
+  skillChoiceOptions?: string[]
   /** Subraces/lineages for this species */
   subraces?: SubraceData[]
   /** Spells/cantrips granted by this species */
@@ -711,6 +713,70 @@ export const RACE_DATA: Record<string, RaceData> = {
         source: 'Species',
       },
     ],
+  },
+  // Mordenkainen Presents: Monsters of the Multiverse
+  Changeling: {
+    description: 'With ever-changing appearances, changelings reside in many societies undetected. Each changeling can supernaturally adopt any face they like, and many use the gift for artistic expression, espionage, or simply to become who they feel they are.',
+    speed: 30,
+    size: 'Medium or Small',
+    languages: ['Common'],
+    extraLanguageSlots: 1,
+    features: [
+      {
+        name: 'Creature Type: Fey',
+        description: 'You are a Fey, rather than a Humanoid.',
+        source: 'Species',
+      },
+      {
+        name: 'Changeling Instincts',
+        description: 'Thanks to your connection to the fey realm, you gain proficiency with two of the following skills of your choice: Deception, Insight, Intimidation, Performance, or Persuasion.',
+        source: 'Species',
+      },
+      {
+        name: 'Shapechanger',
+        description: 'As an action, you change your appearance and your voice. You determine the specifics of the changes, including your coloration, hair length, and sex. You can also adjust your height and weight and can change your size between Medium and Small. You can make yourself appear as a member of another race, though none of your game statistics change. You can\'t duplicate the appearance of an individual you\'ve never seen, and you must adopt a form that has the same basic arrangement of limbs that you have. Your clothing and equipment aren\'t changed by this trait.\n\nYou stay in the new form until you use an action to revert to your true form or until you die.',
+        source: 'Species',
+      },
+    ],
+    skillChoiceCount: 2,
+    skillChoiceOptions: ['Deception', 'Insight', 'Intimidation', 'Performance', 'Persuasion'],
+  },
+
+  // Van Richten's Guide to Ravenloft (lineage)
+  Dhampir: {
+    description: 'Poised between the worlds of the living and the dead, dhampirs retain their grip on life yet are endlessly tested by vicious hungers. Their ties to the undead grant them a taste of a vampire\'s deathless prowess: heightened speed, darkvision, and a life-draining bite.',
+    speed: 35,
+    size: 'Medium or Small',
+    languages: ['Common'],
+    extraLanguageSlots: 1,
+    features: [
+      {
+        name: 'Ancestral Legacy',
+        description: 'If you replace a species with this lineage, you can keep the following elements of that species: any skill proficiencies you gained from it and any climbing, flying, or swimming speed you gained from it. If you don\'t keep any of those elements or you choose this lineage at character creation, you gain proficiency in two skills of your choice.',
+        source: 'Species',
+      },
+      {
+        name: 'Darkvision',
+        description: 'You have Darkvision with a range of 60 feet.',
+        source: 'Species',
+      },
+      {
+        name: 'Deathless Nature',
+        description: 'You don\'t need to breathe.',
+        source: 'Species',
+      },
+      {
+        name: 'Spider Climb',
+        description: 'You have a climbing speed equal to your walking speed (35 ft). In addition, at 3rd level, you can move up, down, and across vertical surfaces and upside down along ceilings, while leaving your hands free.',
+        source: 'Species',
+      },
+      {
+        name: 'Vampiric Bite',
+        description: 'Your fanged bite is a natural weapon, which counts as a simple melee weapon with which you are proficient. You add your Constitution modifier, instead of your Strength modifier, to the attack and damage rolls when you attack with this bite. It deals 1d4 piercing damage on a hit. While you are missing half or more of your hit points, you have Advantage on attack rolls you make with this bite.\n\nWhen you attack with this bite and hit a creature that isn\'t a Construct or an Undead, you can empower yourself in one of the following ways of your choice:\n\n- You regain hit points equal to the piercing damage dealt by the bite.\n- You gain a bonus to the next ability check or attack roll you make. The bonus equals the piercing damage dealt by the bite.\n\nYou can empower yourself with this bite a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest.',
+        source: 'Species',
+      },
+    ],
+    skillChoiceCount: 2,
   },
 }
 

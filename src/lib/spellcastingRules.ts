@@ -13,7 +13,7 @@ export interface SpellSelectionRules {
   perLevelCaps?: Record<number, number>
 }
 
-const PREPARED_CASTERS = new Set(['cleric', 'druid', 'paladin', 'artificer', 'barriomancer'])
+const PREPARED_CASTERS = new Set(['cleric', 'druid', 'paladin', 'artificer', 'barriomancer', 'magister'])
 const HALF_CASTERS = new Set(['paladin', 'ranger', 'artificer', 'barriomancer'])
 const WIZARD = 'wizard'
 

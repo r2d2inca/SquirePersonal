@@ -23,6 +23,7 @@ import {
   type SRDSpellSummary,
 } from '@/lib/dnd5e'
 import { getSpellSelectionRules } from '@/lib/spellcastingRules'
+import { spellcastingClassKey, subclassSpellcastingAbility, getSpellcasting2024 } from '@/lib/spellcastingData'
 import { getFeatsAvailableAtLevel, meetsPrerequisites, FEAT_RESOURCES, type FeatData } from '@/lib/featData'
 import { applyFeat } from '@/lib/applyFeat'
 import { getClassChoiceData } from '@/lib/phbData'
@@ -63,6 +64,23 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
   const classIndex = effectiveClass.toLowerCase()
   const hitDie = CLASS_HIT_DICE[classIndex] || 8
 
+  // Levels in the class gaining this level. Class features, subclass timing and spell
+  // progression follow the class level, which differs from character level when multiclassed.
+  const classEntry = existingClassLevels.find(cl => cl.class === effectiveClass)
+  const classLevelBefore = newMulticlass
+    ? 0
+    : isAlreadyMulticlassed ? (classEntry?.level ?? 0) : character.level
+  const classLevelAfter = classLevelBefore + 1
+  // Subclass already held in that class (a class added this level-up has none yet)
+  const currentClassSubclass = newMulticlass
+    ? null
+    : effectiveClass === character.class ? (character.subclass ?? classEntry?.subclass ?? null) : (classEntry?.subclass ?? null)
+  // The primary class drives the sheet's spellcasting
+  const primaryLevelBefore = isAlreadyMulticlassed
+    ? (existingClassLevels.find(cl => cl.class === character.class)?.level ?? character.level)
+    : character.level
+  const primaryLevelAfter = effectiveClass === character.class ? primaryLevelBefore + 1 : primaryLevelBefore
+
   const [step, setStep] = useState<Step>('overview')
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -89,6 +107,7 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
 
   // Spell selection on level-up
   const [newSpellPicks, setNewSpellPicks] = useState<string[]>([])
+  const [newCantripPicks, setNewCantripPicks] = useState<string[]>([])
   const [availableSpellList, setAvailableSpellList] = useState<SRDSpellSummary[]>([])
   const [spellSearchQuery, setSpellSearchQuery] = useState('')
 
@@ -98,11 +117,11 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
   const [drSignatureName, setDrSignatureName] = useState('')
   const [drSignatureDesc, setDrSignatureDesc] = useState('')
 
-  // Fetch level data
+  // Reset the wizard each time it opens
   useEffect(() => {
     if (!open) return
-    setLoading(true)
     setStep('overview')
+    setSelectedSubclass(character.subclass)
     setHpRoll(null)
     setAsiChoices({})
     setAsiMode('asi')
@@ -111,6 +130,7 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
     setFeatSearch('')
     setFeatExtras({})
     setNewSpellPicks([])
+    setNewCantripPicks([])
     setClassPickSelections({})
     setSpellSearchQuery('')
     setLevelUpClass(character.class)
@@ -120,14 +140,19 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
     setDrPatronsGiftDesc('')
     setDrSignatureName('')
     setDrSignatureDesc('')
+  }, [open, character.id, character.level])
 
+  // Fetch level data for the class gaining the level (re-runs when another class is picked)
+  useEffect(() => {
+    if (!open) return
+    setLoading(true)
     Promise.all([
-      getClassLevel(classIndex, newLevel).catch(() => null),
-      getClassLevel(classIndex, character.level).catch(() => null),
+      getClassLevel(classIndex, classLevelAfter).catch(() => null),
+      classLevelBefore > 0 ? getClassLevel(classIndex, classLevelBefore).catch(() => null) : Promise.resolve(null),
     ])
       .then(async ([newData, prevData]) => {
         if (!newData) {
-          console.warn(`No class level data found for ${classIndex} level ${newLevel}`)
+          console.warn(`No class level data found for ${classIndex} level ${classLevelAfter}`)
           setLoading(false)
           return
         }
@@ -146,12 +171,22 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
       })
       .catch(console.error)
       .finally(() => setLoading(false))
+  }, [open, classIndex, classLevelAfter, classLevelBefore])
 
-    // Load class spell list for spell selection
-    if (character.spellcasting_ability) {
-      getSpellsByClass(classIndex).then(setAvailableSpellList).catch(() => {})
-    }
-  }, [open, classIndex, newLevel, character.level])
+  // Spellcasting may come from a subclass (Eldritch Knight, Arcane Trickster), including
+  // one being chosen in this very level-up.
+  const castingSubclass = effectiveClass === character.class ? (selectedSubclass ?? character.subclass) : character.subclass
+  const prevCastingKey = spellcastingClassKey(character.class, character.subclass)
+  const castingKey = spellcastingClassKey(character.class, castingSubclass)
+  const isSubclassCaster = castingKey !== character.class.toLowerCase()
+  const scAbility = (character.spellcasting_ability
+    ?? subclassSpellcastingAbility(character.class, castingSubclass)) as AbilityScore | null
+
+  // Load the spell list for spell selection
+  useEffect(() => {
+    if (!open || !scAbility) return
+    getSpellsByClass(isSubclassCaster ? castingKey : classIndex).then(setAvailableSpellList).catch(() => {})
+  }, [open, classIndex, castingKey, isSubclassCaster, scAbility])
 
   const conMod = abilityModifier(character.constitution)
   const avgHp = Math.floor(hitDie / 2) + 1
@@ -166,21 +201,27 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
     && !isSubclassMarkerFeature(f.name)
   )
 
-  const newSlots = getNewSpellSlots(prevLevelData?.spellcasting, levelData?.spellcasting)
+  // Subclass casters take their slots from the subclass progression, not the class table.
+  const subclassSlots = (key: string, level: number) => getSpellcasting2024(key, level)?.spellSlots ?? []
+  const newSlots = isSubclassCaster
+    ? subclassSlots(castingKey, primaryLevelAfter)
+        .map((total, i) => ({ level: i + 1, total, gained: total - (subclassSlots(prevCastingKey, primaryLevelBefore)[i] ?? 0) }))
+        .filter(s => s.total > 0)
+    : getNewSpellSlots(prevLevelData?.spellcasting, levelData?.spellcasting)
   const hasSpellChanges = newSlots.some((s) => s.gained > 0)
 
   // Determine how many new spells the player gains at this level
-  const scAbility = character.spellcasting_ability as AbilityScore | null
   const scMod = scAbility ? abilityModifier(character[scAbility] as number) : 0
-  const prevSpellRules = scAbility ? getSpellSelectionRules(character.class, undefined, scMod, character.level) : null
-  const newSpellRules = scAbility ? getSpellSelectionRules(character.class, undefined, scMod, newLevel) : null
+  const prevSpellRules = scAbility ? getSpellSelectionRules(prevCastingKey, undefined, scMod, primaryLevelBefore) : null
+  const newSpellRules = scAbility ? getSpellSelectionRules(castingKey, undefined, scMod, primaryLevelAfter) : null
 
   const isKnownCaster = newSpellRules && newSpellRules.spellsToSelect > 0 && !newSpellRules.isPreparedCaster
   const prevSpellCount = prevSpellRules?.spellsToSelect ?? 0
   const newSpellCount = newSpellRules?.spellsToSelect ?? 0
   const spellsToGain = Math.max(0, newSpellCount - prevSpellCount)
   const newMaxSpellLevel = newSpellRules?.maxSpellLevel ?? 0
-  const hasNewSpellPicks = isKnownCaster && spellsToGain > 0
+  const cantripsToGain = Math.max(0, (newSpellRules?.cantripsKnown ?? 0) - (prevSpellRules?.cantripsKnown ?? 0))
+  const hasNewSpellPicks = (isKnownCaster && spellsToGain > 0) || cantripsToGain > 0
 
   // Filter spell list: only show spells at accessible levels that the character doesn't already know
   const existingSpellNames = new Set(existingSpells.map(s => s.name.toLowerCase()))
@@ -188,6 +229,12 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
     .filter(s => s.level > 0 && s.level <= newMaxSpellLevel)
     .filter(s => !existingSpellNames.has(s.name.toLowerCase()))
     .filter(s => !spellSearchQuery || s.name.toLowerCase().includes(spellSearchQuery.toLowerCase()))
+
+  const pickableCantrips = cantripsToGain > 0
+    ? availableSpellList
+        .filter(s => s.level === 0 && !existingSpellNames.has(s.name.toLowerCase()))
+        .filter(s => !spellSearchQuery || s.name.toLowerCase().includes(spellSearchQuery.toLowerCase()))
+    : []
 
   const totalASIPoints = Object.values(asiChoices).reduce((a, b) => a + b, 0)
 
@@ -264,6 +311,7 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
           cl.class === effectiveClass ? { ...cl, subclass: selectedSubclass } : cl
         )
         updates.appearance = updateMulticlassData(character.appearance, { classLevels: updatedClassLevels })
+        if (effectiveClass === character.class) updates.subclass = selectedSubclass
       } else {
         updates.subclass = selectedSubclass
       }
@@ -285,12 +333,19 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
       updates.spell_save_dc = character.spell_save_dc + profDiff
       updates.spell_attack_bonus = (character.spell_attack_bonus ?? 0) + profDiff
     }
+    // Becoming a caster through a subclass chosen at this level (Eldritch Knight…)
+    if (!character.spellcasting_ability && scAbility) {
+      const pb = proficiencyBonus(newLevel)
+      updates.spellcasting_ability = scAbility
+      updates.spell_save_dc = 8 + pb + scMod
+      updates.spell_attack_bonus = pb + scMod
+    }
 
     // Add new features
     const newFeatures: Feature[] = nonASIFeatures.map((f) => ({
       name: f.name,
       description: f.desc.join('\n\n'),
-      source: character.class,
+      source: effectiveClass,
     }))
 
     // Add selected feat: ability bump, proficiencies, HP, resources and granted spells
@@ -424,9 +479,10 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
     const allSpellRows: { name: string; level: number; school: string; casting_time: string; range: string; components: string; duration: string; is_concentration: boolean; is_ritual: boolean; description: string; higher_levels: string; source: string }[] = []
 
     // Class spells from level-up picks
-    if (newSpellPicks.length > 0) {
+    const classSpellPicks = [...newCantripPicks, ...newSpellPicks]
+    if (classSpellPicks.length > 0) {
       const spellDetails = await Promise.all(
-        newSpellPicks.map(slug => getSpellDetail(slug).catch(() => null))
+        classSpellPicks.map(slug => getSpellDetail(slug).catch(() => null))
       )
       for (const spell of spellDetails) {
         if (!spell) continue
@@ -513,15 +569,8 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
   // Check if this level grants a subclass and the character doesn't have one yet
   const classChoiceData = getClassChoiceData(classIndex)
   const needsSubclassChoice = classChoiceData
-    && newLevel >= classChoiceData.subclassLevel
-    && !character.subclass
-
-  // Level in the class gaining this level, after the level-up
-  const classLevelAfter = newMulticlass
-    ? 1
-    : isAlreadyMulticlassed
-      ? (existingClassLevels.find(cl => cl.class === effectiveClass)?.level ?? 0) + 1
-      : newLevel
+    && classLevelAfter >= classChoiceData.subclassLevel
+    && !currentClassSubclass
 
   // Multi-pick class choices (Metamagic, Eldritch Invocations) the character is short on
   // at the new level. Counts what they already know, so a character who is behind catches up.
@@ -627,10 +676,10 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
                       <span className="text-ink-900">Choose at this level!</span>
                     </div>
                   )}
-                  {hasSubclassFeature && character.subclass && (
+                  {hasSubclassFeature && currentClassSubclass && (
                     <div className="flex justify-between">
                       <span className="text-ink-500">Subclass Feature</span>
-                      <span className="text-ink-900">{character.subclass}</span>
+                      <span className="text-ink-900">{currentClassSubclass}</span>
                     </div>
                   )}
                   {hasASI && (
@@ -673,7 +722,7 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
                 {existingClassLevels.map(cl => (
                   <button
                     key={cl.class}
-                    onClick={() => { setLevelUpClass(cl.class); setNewMulticlass(null) }}
+                    onClick={() => { setLevelUpClass(cl.class); setNewMulticlass(null); setSelectedSubclass(cl.class === character.class ? currentClassSubclass : (cl.subclass ?? null)) }}
                     className={`p-3 rounded-lg border-2 text-left cursor-pointer transition-all ${
                       effectiveClass === cl.class && !newMulticlass
                         ? 'border-gold-400 bg-gold-100/50'
@@ -688,7 +737,7 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
                 {CLASSES.filter(c => !existingClassLevels.some(cl => cl.class === c)).map(c => (
                   <button
                     key={c}
-                    onClick={() => { setNewMulticlass(c); setLevelUpClass(c) }}
+                    onClick={() => { setNewMulticlass(c); setLevelUpClass(c); setSelectedSubclass(null) }}
                     className={`p-3 rounded-lg border-2 text-left cursor-pointer transition-all ${
                       newMulticlass === c
                         ? 'border-arcane-500 bg-arcane-400/10'
@@ -765,15 +814,15 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
           {step === 'features' && (
             <div className="space-y-4">
               <SectionHeader>New Features</SectionHeader>
-              {hasSubclassFeature && character.subclass && (
+              {hasSubclassFeature && currentClassSubclass && (
                 <Card className="bg-arcane-400/5 border-arcane-400/20">
                   <div className="flex items-center gap-2 mb-2">
                     <Sparkles size={16} className="text-arcane-500" />
                     <h4 className="font-display text-base text-ink-900">Subclass Feature</h4>
-                    <Badge variant="arcane">{character.subclass}</Badge>
+                    <Badge variant="arcane">{currentClassSubclass}</Badge>
                   </div>
                   <p className="text-sm text-ink-600">
-                    Your {character.subclass} subclass grants new abilities at this level. Check your subclass description on the Features & Feats tab for details.
+                    Your {currentClassSubclass} subclass grants new abilities at this level. Check your subclass description on the Features & Feats tab for details.
                   </p>
                 </Card>
               )}
@@ -1101,9 +1150,44 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
           {step === 'new-spells' && (
             <div className="space-y-4">
               <SectionHeader>Learn New Spells</SectionHeader>
+              {cantripsToGain > 0 && (
+                <div className="space-y-2">
+                  <p className="text-sm text-ink-500">
+                    You learn {cantripsToGain} new cantrip{cantripsToGain !== 1 ? 's' : ''} at this level. Skip this if you already added {cantripsToGain !== 1 ? 'them' : 'it'} on the Spells tab.
+                  </p>
+                  <Badge variant={newCantripPicks.length === cantripsToGain ? 'gold' : 'default'}>
+                    {newCantripPicks.length} / {cantripsToGain} cantrip{cantripsToGain !== 1 ? 's' : ''} selected
+                  </Badge>
+                  <div className="max-h-[220px] overflow-y-auto border border-parchment-300 rounded-lg">
+                    {pickableCantrips.map(spell => {
+                      const isSelected = newCantripPicks.includes(spell.index)
+                      const atMax = newCantripPicks.length >= cantripsToGain
+                      return (
+                        <button
+                          key={spell.index}
+                          type="button"
+                          onClick={() => {
+                            if (isSelected) setNewCantripPicks(prev => prev.filter(s => s !== spell.index))
+                            else if (!atMax) setNewCantripPicks(prev => [...prev, spell.index])
+                          }}
+                          disabled={!isSelected && atMax}
+                          className={`w-full flex items-center justify-between px-4 py-2 text-left border-b border-parchment-200 last:border-b-0 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default ${
+                            isSelected ? 'bg-arcane-400/10' : 'hover:bg-parchment-100'
+                          }`}
+                        >
+                          <span className="font-display text-xs text-ink-900">{spell.name}</span>
+                          {isSelected && <Check size={14} className="text-arcane-500" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+              {isKnownCaster && spellsToGain > 0 && (
+              <>
               <p className="text-sm text-ink-500">
                 You gain {spellsToGain} new {classIndex === 'wizard' ? 'spellbook' : ''} spell{spellsToGain !== 1 ? 's' : ''} at this level.
-                Choose from the {character.class} spell list (up to {newMaxSpellLevel}{newMaxSpellLevel === 1 ? 'st' : newMaxSpellLevel === 2 ? 'nd' : newMaxSpellLevel === 3 ? 'rd' : 'th'}-level spells).
+                Choose from the {isSubclassCaster ? 'Wizard' : character.class} spell list (up to {newMaxSpellLevel}{newMaxSpellLevel === 1 ? 'st' : newMaxSpellLevel === 2 ? 'nd' : newMaxSpellLevel === 3 ? 'rd' : 'th'}-level spells).
               </p>
 
               <Badge variant={newSpellPicks.length === spellsToGain ? 'gold' : 'default'}>
@@ -1158,6 +1242,8 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
                   )
                 })}
               </div>
+              </>
+              )}
             </div>
           )}
 

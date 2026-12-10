@@ -181,6 +181,7 @@ export const CLASS_CHOICES: Record<string, ClassChoiceData> = {
     subclassLevel: 3,
     subclasses: [
       { index: 'dance', name: 'College of Dance', description: 'Bards who channel magic through graceful movement. Dancers use their art to bolster allies and confound enemies, gaining supernatural agility and the ability to move without provoking opportunity attacks.' },
+      { index: 'eloquence', name: 'College of Eloquence', description: 'Bards who master the art of oratory. Eloquence bards persuade with logic and wordplay: Silver Tongue makes their Persuasion and Deception reliably strong, Unsettling Words weakens an enemy\'s saving throw, and their Bardic Inspiration is never wasted on a failed roll. (Tasha\'s Cauldron of Everything)' },
       { index: 'glamour', name: 'College of Glamour', description: 'Bards who have mastered the art of fey magic, weaving enchantments that beguile and captivate. Their performances inspire awe and can command the attention of all who hear them.' },
       { index: 'lore', name: 'College of Lore', description: 'Scholars and collectors of knowledge from every tradition. Lore bards pursue learning above all else, wielding Cutting Words and gaining additional Magical Secrets earlier than other bards.' },
       { index: 'valor', name: 'College of Valor', description: 'Warriors and skalds who inspire heroism through tales of great deeds. Valor bards are comfortable on the front lines, gaining Extra Attack and the ability to inspire allies with Combat Inspiration.' },
@@ -327,6 +328,7 @@ export const CLASS_CHOICES: Record<string, ClassChoiceData> = {
       },
       { index: 'elements', name: 'Warrior of the Elements', description: 'Monks who channel elemental forces through their martial arts. They can wreathe themselves in elemental energy, dealing extra damage and gaining elemental abilities.' },
       { index: 'mercy', name: 'Warrior of Mercy', description: 'Monks who learn to manipulate the life force of others. Warriors of Mercy can heal allies with Hands of Healing and harm enemies with Hands of Harm using their Focus Points.' },
+      { index: 'mystic-brews', name: 'Warrior of Mystic Brews', description: "Monks who fight with a drunkard's sway and drink magical concoctions to fuel their martial arts. They redirect missed blows with Tipsy Sway and brew beverages that breathe fire, shrug off damage, or mend wounds." },
     ],
     featureChoices: [],
   },
@@ -417,6 +419,18 @@ export const CLASS_CHOICES: Record<string, ClassChoiceData> = {
       { index: 'fey-wanderer', name: 'Fey Wanderer', description: 'Rangers who draw on fey magic to guard the boundary between the mortal realm and the Feywild. They gain Otherworldly Glamour, Beguiling Twist, and can summon fey allies.' },
       { index: 'gloom-stalker', name: 'Gloom Stalker', description: 'Rangers at home in the darkest places. Gloom Stalkers are invisible to darkvision, strike with Dread Ambusher for extra attacks on the first turn, and gain an Iron Mind against fear and charm.' },
       { index: 'hunter', name: 'Hunter', description: 'Rangers who specialize in bringing down dangerous prey. Hunters choose tactical abilities like Colossus Slayer, Horde Breaker, or Giant Killer to fight hordes or powerful single targets.' },
+      {
+        index: 'monster-slayer',
+        name: 'Monster Slayer',
+        description: "Rangers who hunt vampires, dragons, evil fey, fiends, and other magical threats. Monster Slayers read a creature's weaknesses with Hunter's Sense, mark it as their Slayer's Prey, and foil its spells.",
+        spells: [
+          { name: 'Protection from Evil and Good', index: 'protection-from-evil-and-good', level: 1, grantedAtLevel: 3 },
+          { name: 'Zone of Truth', index: 'zone-of-truth', level: 2, grantedAtLevel: 5 },
+          { name: 'Magic Circle', index: 'magic-circle', level: 3, grantedAtLevel: 9 },
+          { name: 'Banishment', index: 'banishment', level: 4, grantedAtLevel: 13 },
+          { name: 'Hold Monster', index: 'hold-monster', level: 5, grantedAtLevel: 17 },
+        ],
+      },
     ],
     featureChoices: [
       { id: 'fighting-style', label: 'Fighting Style', featureIndex: 'ranger-fighting-style', minLevel: 2, options: RANGER_FIGHTING_STYLES },
@@ -560,6 +574,20 @@ export const CLASS_CHOICES: Record<string, ClassChoiceData> = {
       { index: 'divination', name: 'School of Divination', description: 'Seers who peer into the past, present, and future. Diviners roll Portent dice each morning that can replace any attack roll, saving throw, or ability check they witness during the day.' },
       { index: 'evocation', name: 'School of Evocation', description: 'Wielders of raw elemental energy who specialize in damage-dealing spells. Evokers can Sculpt Spells to protect allies caught in the blast and eventually Overchannel for maximum damage.' },
       { index: 'illusion', name: 'School of Illusion', description: 'Tricksters who weave shadow, sound, and false images to deceive. Illusionists can alter their illusions on the fly with Malleable Illusions and eventually make them semi-real with Illusory Reality.' },
+    ],
+    featureChoices: [],
+  },
+
+  magister: {
+    subclassLabel: 'Magic Type',
+    subclassLevel: 1,
+    subclasses: [
+      { index: 'energy', name: 'Energy Magic', description: 'Spellcasting ability: Strength. Raw magical force poured into the body — overwhelming strength, stunning blows, and unarmed strikes that hit from a distance.' },
+      { index: 'void', name: 'Void Magic', description: 'Spellcasting ability: Dexterity. Step into your own void to move unseen, trap foes in a domain you control, and hurl spikes that unravel their defences.' },
+      { index: 'elemental', name: 'Elemental Magic', description: 'Spellcasting ability: Constitution. Use the water, earth, and fire around you to shield allies, heal the party, and reshape the battlefield.' },
+      { index: 'conjuration', name: 'Conjuration Magic', description: 'Spellcasting ability: Intelligence. Conjure autonomous weapons and friendly beings, swap places with them, and detonate them when the time is right.' },
+      { index: 'imbuity', name: 'Imbuity Magic', description: 'Spellcasting ability: Wisdom. Imbue weapons and thrown items with fire, water, lightning, poison, or light, then change their form or release them as a shockwave.' },
+      { index: 'illusionary', name: 'Illusionary Magic', description: 'Spellcasting ability: Charisma. Create decoys of yourself, trade places with them, blow them up, and turn an enemy\'s own fears against them.' },
     ],
     featureChoices: [],
   },

@@ -41,13 +41,13 @@ export const SKILLS: { name: string; ability: AbilityScore }[] = [
 ]
 
 export const CLASSES = [
-  'Artificer', 'Barbarian', 'Barriomancer', 'Bard', 'Cleric', 'Dragon-Rider', 'Druid', 'Fighter', 'Monk',
+  'Artificer', 'Barbarian', 'Barriomancer', 'Bard', 'Cleric', 'Dragon-Rider', 'Druid', 'Fighter', 'Magister', 'Monk',
   'Paladin', 'Ranger', 'Rogue', 'Sorcerer', 'Warlock', 'Wizard',
 ] as const
 
 export const RACES = [
-  'Aasimar', 'Disembodied', 'Dragonborn', 'Dwarf', 'Elf', 'Gnome', 'Goblin', 'Goliath',
-  'Halfling', 'Hederan', 'Human', 'Orc', 'Plasmoid', 'Tiefling', 'Tortle', 'Triton',
+  'Aasimar', 'Changeling', 'Dhampir', 'Disembodied', 'Dragonborn', 'Dwarf', 'Elf', 'Gnome', 'Goblin',
+  'Goliath', 'Halfling', 'Hederan', 'Human', 'Orc', 'Plasmoid', 'Tiefling', 'Tortle', 'Triton',
 ] as const
 
 export const BACKGROUNDS = [

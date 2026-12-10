@@ -72,6 +72,19 @@ export const CLASS_PROFILE_DATA: Record<string, ClassProfileData> = {
     startingEquipment: "Simple Weapon and Shield or two Simple Weapons, Leather or Hide or Chain Mail, Dungeoneer's Pack or Explorer's Pack",
     startingGold: 125,
   },
+  Magister: {
+    hitDie: 8,
+    savingThrows: ['Strength', 'Intelligence'],
+    armorProficiencies: ['Light Armor'],
+    weaponProficiencies: ['Simple Weapons', 'Martial Weapons'],
+    toolProficiencies: [],
+    skillChoices: { count: 2, from: ['Arcana', 'Athletics', 'Deception', 'History', 'Insight', 'Investigation', 'Medicine', 'Perception', 'Stealth', 'Survival'] },
+    // Set by the Magic Type (subclass) chosen at level 1 — see subclassSpellcastingAbility
+    spellcastingAbility: null,
+    startingHp: 8,
+    startingEquipment: "Spear, Arcane Focus, Leather Armor, Explorer's Pack, 6 GP",
+    startingGold: 130,
+  },
   'Dragon-Rider': {
     hitDie: 10,
     savingThrows: ['Strength', 'Wisdom'],

@@ -106,7 +106,7 @@ export function getPrimaryClass(classLevels: ClassLevel[]): ClassLevel {
 
 /** Multiclass spellcasting: compute effective caster level for spell slot table */
 export function getMulticlassCasterLevel(classLevels: ClassLevel[]): number {
-  const FULL_CASTERS = new Set(['bard', 'cleric', 'druid', 'sorcerer', 'wizard'])
+  const FULL_CASTERS = new Set(['bard', 'cleric', 'druid', 'magister', 'sorcerer', 'wizard'])
   const HALF_CASTERS = new Set(['paladin', 'ranger', 'barriomancer'])
   const THIRD_CASTERS = new Set(['artificer'])
   // Eldritch Knight (Fighter) and Arcane Trickster (Rogue) count as 1/3
@@ -194,6 +194,7 @@ export const MULTICLASS_PROFICIENCIES: Record<string, { armor: string[]; weapons
   'dragon-rider': { armor: ['Light Armor', 'Medium Armor', 'Shields'], weapons: ['Simple Weapons', 'Martial Weapons'] },
   druid: { armor: ['Light Armor', 'Medium Armor', 'Shields'], weapons: [] },
   fighter: { armor: ['Light Armor', 'Medium Armor', 'Shields'], weapons: ['Simple Weapons', 'Martial Weapons'] },
+  magister: { armor: ['Light Armor'], weapons: ['Simple Weapons', 'Martial Weapons'] },
   monk: { armor: [], weapons: ['Simple Weapons'] },
   paladin: { armor: ['Light Armor', 'Medium Armor', 'Shields'], weapons: ['Simple Weapons', 'Martial Weapons'] },
   ranger: { armor: ['Light Armor', 'Medium Armor', 'Shields'], weapons: ['Simple Weapons', 'Martial Weapons'] },

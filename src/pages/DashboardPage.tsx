@@ -39,7 +39,7 @@ import { parseRaceSubrace, getRaceData, applySubrace } from '@/lib/raceData'
 import { FEAT_FIXED_SPELLS } from '@/lib/featData'
 import { getSpellDetail, getAllSpells, formatSpellComponents, formatSpellDescription } from '@/lib/dnd5e'
 import { get2024SpellLevel } from '@/lib/spellLists2024'
-import { getSpellcasting2024, getWarlockPactMagic } from '@/lib/spellcastingData'
+import { getSpellcasting2024, getWarlockPactMagic, spellcastingClassKey, subclassSpellcastingAbility } from '@/lib/spellcastingData'
 import { getClassLevels as getMulticlassLevels, getMulticlassCasterLevel, getMulticlassSpellSlots, isMulticlassed } from '@/lib/multiclass'
 import { JoinCampaignModal } from '@/components/campaign/JoinCampaignModal'
 import { CampaignPanel } from '@/components/campaign/CampaignPanel'
@@ -311,7 +311,8 @@ export function DashboardPage() {
         .map((total, i) => ({ level: i + 1, total }))
         .filter(s => s.total > 0)
     } else {
-      const classLower = character.class.toLowerCase()
+      // Eldritch Knight / Arcane Trickster cast through their subclass's progression
+      const classLower = spellcastingClassKey(character.class, character.subclass)
       if (classLower === 'warlock') {
         const pact = getWarlockPactMagic(character.level)
         expectedSlots = [{ level: pact.slotLevel, total: pact.pactSlots }]
@@ -339,7 +340,23 @@ export function DashboardPage() {
       total: s.total,
       expended: spellSlots.find(e => e.slot_level === s.level)?.expended ?? 0,
     }))).catch(err => console.error('Failed to auto-sync spell slots:', err))
-  }, [character?.id, character?.level, spellSlots.length, charLoading, slotsLoading])
+  }, [character?.id, character?.level, character?.subclass, spellSlots.length, charLoading, slotsLoading])
+
+  // A Fighter or Rogue becomes a caster by choosing Eldritch Knight / Arcane Trickster.
+  // Give them their spellcasting ability, save DC and attack bonus if they have none yet
+  // (subclass picked on the sheet, or a character made before this was supported).
+  useEffect(() => {
+    if (!character || character.spellcasting_ability) return
+    const ability = subclassSpellcastingAbility(character.class, character.subclass)
+    if (!ability || (character.class.toLowerCase() !== 'magister' && character.level < 3)) return
+    const mod = abilityModifier(character[ability as 'intelligence'])
+    const pb = proficiencyBonus(character.level)
+    updateCharacter({
+      id: character.id,
+      updates: { spellcasting_ability: ability, spell_save_dc: 8 + pb + mod, spell_attack_bonus: pb + mod },
+    })
+    slotSyncDone.current = false
+  }, [character?.id, character?.subclass, character?.spellcasting_ability])
 
   if (charLoading) {
     return (
@@ -632,18 +649,21 @@ export function DashboardPage() {
         // Prepared-spell max comes from the 2024 rules (fixed class-table count), not a
         // local ability-mod + level formula. Only prepared casters show a max.
         const classLower = character.class.toLowerCase()
-        const spellAbility = classLower === 'paladin' || classLower === 'barriomancer' ? 'charisma'
+        const spellAbility = character.spellcasting_ability ? character.spellcasting_ability
+          : classLower === 'paladin' || classLower === 'barriomancer' ? 'charisma'
           : classLower === 'artificer' || classLower === 'wizard' ? 'intelligence'
           : 'wisdom'
         const scMod = abilityModifier((character[spellAbility as keyof typeof character] as number) ?? 10)
-        const spellRules = getSpellSelectionRules(character.class, undefined, scMod, character.level)
+        const castingKey = spellcastingClassKey(character.class, character.subclass)
+        const isSubclassCaster = castingKey !== character.class.toLowerCase()
+        const spellRules = getSpellSelectionRules(castingKey, undefined, scMod, character.level)
         const preparedMax = spellRules.isPreparedCaster ? spellRules.preparedCount : undefined
         return (
         <SpellsPanel
           spells={spells}
           spellSlots={spellSlots}
           characterId={character.id}
-          characterClass={character.class}
+          characterClass={isSubclassCaster ? 'Wizard' : character.class}
           characterLevel={character.level}
           preparedMax={preparedMax}
           spellSaveDC={character.spell_save_dc}

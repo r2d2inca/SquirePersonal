@@ -149,7 +149,23 @@ const ARTIFICER_SPELLS: SpellListEntry[] = [
   ...spells(5, ['Animate Objects', 'Bigby\'s Hand', 'Creation', 'Greater Restoration', 'Skill Empowerment', 'Transmute Rock', 'Wall of Stone']),
 ]
 
+// ─── MAGISTER (homebrew — Adventures in Thacia) ───
+
+const MAGISTER_SPELLS: SpellListEntry[] = [
+  ...spells(0, ['Acid Splash', 'Chill Touch', 'Friends', 'Guidance', 'Light', 'Mending', 'Message', 'Mind Sliver']),
+  ...spells(1, ['Absorb Elements', 'Chromatic Orb', 'Command', 'Comprehend Languages', 'Detect Magic', 'Dissonant Whispers', 'Entangle', 'Faerie Fire', 'Healing Word', 'Magic Missile', 'Shield', 'Witch Bolt']),
+  ...spells(2, ['Arcane Vigor', 'Blindness/Deafness', 'Crown of Madness', 'Darkness', 'Enlarge/Reduce', 'Gust of Wind', 'Hold Person', 'Knock', 'Levitate', 'Shatter', 'Web', 'Zone of Truth']),
+  ...spells(3, ['Astral Flood', 'Counterspell', 'Fireball', 'Fly', 'Haste', 'Hypnotic Pattern', 'Lightning Bolt', 'Revivify', 'Sleet Storm', 'Slow', 'Tongues', 'Water Breathing']),
+  ...spells(4, ['Banishment', 'Charm Monster', 'Confusion', 'Death Ward', "Evard's Black Tentacles", 'Freedom of Movement', 'Greater Invisibility', 'Locate Creature', "Otiluke's Resilient Sphere", 'Stoneskin', 'Vitriolic Sphere', 'Wall of Fire']),
+  ...spells(5, ["Alustriel's Mooncloak", 'Animate Objects', 'Awaken', "Bigby's Hand", 'Dominate Person', 'Geas', 'Hold Monster', 'Modify Memory', 'Scrying', 'Synaptic Static', 'Telekinesis', 'Wall of Force']),
+  ...spells(6, ['Blade Barrier', 'Chain Lightning', 'Contingency', 'Disintegrate', 'Find the Path', 'Globe of Invulnerability', 'Magic Jar', 'Mass Suggestion', 'Mental Prison', 'Scatter', 'True Seeing', 'Wall of Ice']),
+  ...spells(7, ['Finger of Death', 'Forcecage', 'Plane Shift', 'Power Word Fortify', 'Prismatic Spray', 'Project Image', 'Resurrection', 'Reverse Gravity', 'Sequester', 'Symbol', 'Teleport', 'Whirlwind']),
+  ...spells(8, ['Antimagic Field', 'Antipathy/Sympathy', 'Befuddlement', 'Control Weather', 'Dominate Monster', 'Incendiary Cloud', 'Maddening Darkness', 'Maze', 'Mind Blank', 'Power Word Stun', 'Telepathy', 'Tsunami']),
+  ...spells(9, ['Foresight', 'Gate', 'Imprisonment', 'Invulnerability', 'Meteor Swarm', 'Power Word Kill', 'Prismatic Wall', 'Psychic Scream', 'Shapechange', 'Time Stop', 'True Resurrection', 'Weird']),
+]
+
 const CLASS_SPELL_LISTS: Record<string, SpellListEntry[]> = {
+  magister: MAGISTER_SPELLS,
   artificer: ARTIFICER_SPELLS,
   wizard: WIZARD_SPELLS,
   cleric: CLERIC_SPELLS,
@@ -159,6 +175,9 @@ const CLASS_SPELL_LISTS: Record<string, SpellListEntry[]> = {
   warlock: WARLOCK_SPELLS,
   paladin: PALADIN_SPELLS,
   ranger: RANGER_SPELLS,
+  // Subclass casters prepare from the Wizard list
+  'eldritch-knight': WIZARD_SPELLS,
+  'arcane-trickster': WIZARD_SPELLS,
 }
 
 /** Get the 2024 spell list for a class. Returns null if class not found. */

@@ -259,9 +259,82 @@ const BARRIOMANCER_PROGRESSION: Record<number, SpellcastingProgression> = {
   20: { cantripsKnown: 0, spellSlots: [4, 3, 3, 3, 2, 0, 0, 0, 0] },
 }
 
+// ─── Subclass casters (Eldritch Knight, Arcane Trickster) ───
+// A Fighter or Rogue only casts through one subclass, from level 3, on the third-caster
+// slot table. They prepare Wizard spells with Intelligence.
+
+function thirdCasterProgression(cantrips: (level: number) => number): Record<number, SpellcastingProgression> {
+  const slotsAt = (level: number): number[] => {
+    if (level < 3) return [0, 0, 0, 0]
+    if (level < 4) return [2, 0, 0, 0]
+    if (level < 7) return [3, 0, 0, 0]
+    if (level < 10) return [4, 2, 0, 0]
+    if (level < 13) return [4, 3, 0, 0]
+    if (level < 16) return [4, 3, 2, 0]
+    if (level < 19) return [4, 3, 3, 0]
+    return [4, 3, 3, 1]
+  }
+  const table: Record<number, SpellcastingProgression> = {}
+  for (let level = 1; level <= 20; level++) {
+    table[level] = {
+      cantripsKnown: level < 3 ? 0 : cantrips(level),
+      spellSlots: [...slotsAt(level), 0, 0, 0, 0, 0],
+    }
+  }
+  return table
+}
+
+const ELDRITCH_KNIGHT_PROGRESSION = thirdCasterProgression(level => (level >= 10 ? 3 : 2))
+// Arcane Trickster: Mage Hand plus two more, and a fourth cantrip at level 10
+const ARCANE_TRICKSTER_PROGRESSION = thirdCasterProgression(level => (level >= 10 ? 4 : 3))
+
+const THIRD_CASTER_PREPARED = [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13]
+
+/**
+ * The key to look spellcasting up under. Usually the class itself; for a Fighter or Rogue
+ * whose subclass grants spellcasting it is that subclass ("eldritch-knight").
+ */
+export function spellcastingClassKey(className: string, subclass?: string | null): string {
+  const classLower = className.toLowerCase()
+  const sub = (subclass ?? '').toLowerCase()
+  if (classLower === 'fighter' && sub.includes('eldritch knight')) return 'eldritch-knight'
+  if (classLower === 'rogue' && sub.includes('arcane trickster')) return 'arcane-trickster'
+  return classLower
+}
+
+// Magister (homebrew) — a full caster whose spellcasting ability is set by its Magic Type.
+const MAGISTER_PROGRESSION: Record<number, SpellcastingProgression> = Object.fromEntries(
+  Object.entries(CLERIC_PROGRESSION).map(([level, row]) => [
+    level,
+    { ...row, cantripsKnown: Number(level) < 4 ? 4 : Number(level) < 10 ? 5 : 6 },
+  ]),
+)
+
+const MAGISTER_ABILITIES: Record<string, string> = {
+  energy: 'strength',
+  void: 'dexterity',
+  elemental: 'constitution',
+  conjuration: 'intelligence',
+  imbuity: 'wisdom',
+  illusionary: 'charisma',
+}
+
+/** Spellcasting ability that comes from the subclass rather than the class, or null. */
+export function subclassSpellcastingAbility(className: string, subclass?: string | null): string | null {
+  if (className.toLowerCase() === 'magister') {
+    const sub = (subclass ?? '').toLowerCase()
+    const type = Object.keys(MAGISTER_ABILITIES).find(key => sub.startsWith(key))
+    return type ? MAGISTER_ABILITIES[type] : null
+  }
+  return spellcastingClassKey(className, subclass) === className.toLowerCase() ? null : 'intelligence'
+}
+
 const PROGRESSIONS: Record<string, Record<number, SpellcastingProgression>> = {
+  'eldritch-knight': ELDRITCH_KNIGHT_PROGRESSION,
+  'arcane-trickster': ARCANE_TRICKSTER_PROGRESSION,
   artificer: ARTIFICER_PROGRESSION,
   barriomancer: BARRIOMANCER_PROGRESSION,
+  magister: MAGISTER_PROGRESSION,
   wizard: WIZARD_PROGRESSION,
   cleric: CLERIC_PROGRESSION,
   druid: DRUID_PROGRESSION,
@@ -276,13 +349,17 @@ const PROGRESSIONS: Record<string, Record<number, SpellcastingProgression>> = {
 // class tables. Full casters (Bard/Cleric/Druid/Sorcerer/Wizard) and half casters
 // (Paladin/Ranger) all use this fixed count; every caster "prepares" in 2024.
 const PREPARED_SPELLS_2024: Record<string, number[]> = {
+  'eldritch-knight': THIRD_CASTER_PREPARED,
+  'arcane-trickster': THIRD_CASTER_PREPARED,
   cleric:   [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22],
   druid:    [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22],
   wizard:   [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25],
+  // Homebrew: the Magister doc gives no prepared count, so it uses the standard full-caster column
+  magister: [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22],
   bard:     [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22],
   sorcerer: [2, 4, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22],
   paladin:  [2, 2, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15],
-  ranger:   [2, 3, 4, 5, 6, 6, 7, 7, 8, 8, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15],
+  ranger:   [2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15],
 }
 
 /** 2024 fixed "Prepared Spells" count for a class at a level, or null if the class has no

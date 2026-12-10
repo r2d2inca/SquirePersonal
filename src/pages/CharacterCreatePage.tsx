@@ -31,6 +31,7 @@ import { CLASS_HIT_DICE, getSpellsByClass, getClassLevel, getClassLevels, getSpe
 import type { SRDSpellSummary, SRDSpellDetail, SRDClassLevel } from '@/lib/dnd5e'
 import { parseBackgroundEquipment, type ParsedEquipmentItem } from '@/lib/equipmentParser'
 import { getSpellSelectionRules } from '@/lib/spellcastingRules'
+import { spellcastingClassKey, subclassSpellcastingAbility, getSpellcasting2024 } from '@/lib/spellcastingData'
 import { XP_THRESHOLDS, getStartingGoldByLevel, getASILevels, computeTotalHp, collectFeatures } from '@/lib/levelProgression'
 import { computeHpBonus } from '@/lib/featuresEngine'
 import { FeatSelectionStep, type FeatLevelChoice } from '@/components/create/FeatSelectionStep'
@@ -171,7 +172,12 @@ export function CharacterCreatePage() {
   const classData = getClassProfileData(selectedClass)
   const classChoiceData = getClassChoiceData(selectedClass)
   const needsSubclass = startingLevel >= (classChoiceData?.subclassLevel ?? 99)
-  const isCaster = !!classData?.spellcastingAbility
+  // Spellcasting can come from the class or, for a Fighter/Rogue, from the subclass
+  // (Eldritch Knight, Arcane Trickster), which is only chosen from level 3.
+  const castingSubclass = needsSubclass ? selectedSubclass : null
+  const castingKey = spellcastingClassKey(selectedClass, castingSubclass)
+  const castingAbility = subclassSpellcastingAbility(selectedClass, castingSubclass) ?? classData?.spellcastingAbility ?? null
+  const isCaster = !!castingAbility
 
   // Multiclass derived values (primary class is selectedClass @ startingLevel)
   const isMulticlass = additionalClasses.length > 0
@@ -302,8 +308,8 @@ export function CharacterCreatePage() {
 
   // Spell data queries
   const { data: classSpells = [], isLoading: loadingSpells } = useQuery({
-    queryKey: ['class-spells', selectedClass.toLowerCase()],
-    queryFn: () => getSpellsByClass(selectedClass.toLowerCase()),
+    queryKey: ['class-spells', castingKey],
+    queryFn: () => getSpellsByClass(castingKey),
     enabled: isCaster,
     staleTime: 10 * 60 * 1000,
   })
@@ -373,10 +379,10 @@ export function CharacterCreatePage() {
 
   const spellRules = useMemo(() => {
     if (!isCaster) return null
-    const scAbility = classData?.spellcastingAbility as AbilityScore | null
+    const scAbility = castingAbility as AbilityScore | null
     const mod = scAbility ? abilityModifier(finalScoresWithASI[scAbility]) : 0
-    return getSpellSelectionRules(selectedClass, classLevelData, mod, startingLevel)
-  }, [isCaster, selectedClass, classLevelData, classData, finalScoresWithASI, startingLevel])
+    return getSpellSelectionRules(castingKey, classLevelData, mod, startingLevel)
+  }, [isCaster, castingKey, castingAbility, classLevelData, finalScoresWithASI, startingLevel])
 
   const cantrips = useMemo(() => classSpells.filter(s => s.level === 0), [classSpells])
 
@@ -472,6 +478,7 @@ export function CharacterCreatePage() {
         return true
       }
       case 'skills': return selectedClassSkills.length === (classData?.skillChoices.count ?? 2)
+        && selectedRaceSkills.length === (effectiveRaceData?.skillChoiceCount ?? 0)
       case 'asi': return asiLevels.every(level => {
         const sel = featSelections[level]
         if (!sel) return false
@@ -914,12 +921,12 @@ export function CharacterCreatePage() {
             } : {}),
           }),
           backstory,
-          spellcasting_ability: classData?.spellcastingAbility ?? null,
-          spell_save_dc: classData?.spellcastingAbility
-            ? 8 + mcPB + abilityModifier(finalScoresWithASI[classData.spellcastingAbility as AbilityScore])
+          spellcasting_ability: castingAbility ?? null,
+          spell_save_dc: castingAbility
+            ? 8 + mcPB + abilityModifier(finalScoresWithASI[castingAbility as AbilityScore])
             : null,
-          spell_attack_bonus: classData?.spellcastingAbility
-            ? mcPB + abilityModifier(finalScoresWithASI[classData.spellcastingAbility as AbilityScore])
+          spell_attack_bonus: castingAbility
+            ? mcPB + abilityModifier(finalScoresWithASI[castingAbility as AbilityScore])
             : null,
         })
       } catch (err) {
@@ -1002,6 +1009,14 @@ export function CharacterCreatePage() {
             total: s.slots,
             expended: 0,
           })))
+        }
+      } else if (isCaster && castingKey !== selectedClass.toLowerCase()) {
+        // Subclass casters: the class table has no slots, the subclass progression does.
+        const slotRows = (getSpellcasting2024(castingKey, startingLevel)?.spellSlots ?? [])
+          .map((total, i) => ({ character_id: characterId, slot_level: i + 1, total, expended: 0 }))
+          .filter(r => r.total > 0)
+        if (slotRows.length > 0) {
+          await supabase.from('spell_slots').insert(slotRows)
         }
       }
 
@@ -1345,7 +1360,7 @@ export function CharacterCreatePage() {
                 return (
                   <button
                     key={race}
-                    onClick={() => { setSelectedRace(race); setSelectedSubrace(null) }}
+                    onClick={() => { setSelectedRace(race); setSelectedSubrace(null); setSelectedRaceSkills([]) }}
                     className={`p-4 rounded-lg border-2 text-left cursor-pointer transition-all ${
                       isSelected ? 'border-gold-400 bg-gold-100/50 shadow-md' : 'border-parchment-300 hover:border-parchment-400'
                     }`}
@@ -1489,7 +1504,7 @@ export function CharacterCreatePage() {
                     <div className="font-display text-sm text-ink-900">{cls}</div>
                     {data && (
                       <div className="text-xs text-ink-500 mt-1">
-                        d{data.hitDie} · {data.spellcastingAbility ? `${data.spellcastingAbility.slice(0, 3).toUpperCase()} caster` : 'Martial'}
+                        d{data.hitDie} · {data.spellcastingAbility ? `${data.spellcastingAbility.slice(0, 3).toUpperCase()} caster` : cls === 'Magister' ? 'Caster' : 'Martial'}
                       </div>
                     )}
                   </button>
@@ -2127,10 +2142,10 @@ export function CharacterCreatePage() {
                   Species Skill Choice ({selectedRaceSkills.length}/{effectiveRaceData.skillChoiceCount})
                 </div>
                 <p className="text-xs text-ink-500 mb-3">
-                  Your species grants proficiency in {effectiveRaceData.skillChoiceCount} skill{effectiveRaceData.skillChoiceCount > 1 ? 's' : ''} of your choice.
+                  Your species grants proficiency in {effectiveRaceData.skillChoiceCount} skill{effectiveRaceData.skillChoiceCount > 1 ? 's' : ''} of your choice{effectiveRaceData.skillChoiceOptions ? ' from this list' : ''}.
                 </p>
                 <div className="grid grid-cols-2 gap-2">
-                  {SKILLS.map(({ name: skill }) => {
+                  {SKILLS.filter(({ name: skill }) => !effectiveRaceData.skillChoiceOptions || effectiveRaceData.skillChoiceOptions.includes(skill)).map(({ name: skill }) => {
                     const isAutoGranted = backgroundData?.skillProficiencies.includes(skill) || effectiveRaceData?.skillProficiencies?.includes(skill)
                     const isSelected = selectedRaceSkills.includes(skill)
                     const atMax = selectedRaceSkills.length >= (effectiveRaceData?.skillChoiceCount ?? 0)
@@ -2295,7 +2310,7 @@ export function CharacterCreatePage() {
               prerequisiteContext={{
                 ...finalScoresWithASI,
                 armorProficiencies: classData?.armorProficiencies ?? [],
-                hasSpellcasting: !!classData?.spellcastingAbility,
+                hasSpellcasting: isCaster,
                 hasFightingStyle: classChoiceData?.featureChoices?.some(fc => fc.label.toLowerCase().includes('fighting style')) ?? false,
                 featNames: [
                   ...(backgroundData?.originFeat ? [backgroundData.originFeat.name] : []),

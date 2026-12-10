@@ -1081,6 +1081,7 @@ export const CLASS_HIT_DICE: Record<string, number> = {
   'dragon-rider': 10,
   druid: 8,
   fighter: 10,
+  magister: 8,
   monk: 8,
   paladin: 10,
   ranger: 10,
