@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ChevronDown, ChevronRight, Download, Search } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronRight, Download, Eye, Search } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { useProfile } from '@/hooks/useProfile'
@@ -9,6 +9,7 @@ import { usePageMeta } from '@/hooks/usePageMeta'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { downloadCharacterJSON } from '@/lib/characterExport'
+import { useAdminViewStore } from '@/stores/adminViewStore'
 
 interface AdminUser {
   id: string
@@ -32,7 +33,9 @@ interface AdminCharacter {
 }
 
 /** One account's characters, each downloadable as a Squire JSON file to send to its owner. */
-function UserCharacters({ userId }: { userId: string }) {
+function UserCharacters({ userId, ownerLabel }: { userId: string; ownerLabel: string }) {
+  const navigate = useNavigate()
+  const viewCharacter = useAdminViewStore((s) => s.view)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const query = useQuery({
@@ -73,6 +76,13 @@ function UserCharacters({ userId }: { userId: string }) {
             <span className="text-ink-500"> · Level {c.level} {c.race} {c.class}{c.is_active ? ' · Active' : ' · Archived'}
               {' · '}last changed {new Date(c.updated_at).toLocaleDateString()}</span>
           </p>
+          <div className="flex items-center gap-2">
+          <button
+            onClick={() => { viewCharacter(c.id, ownerLabel); navigate('/dashboard') }}
+            className="inline-flex items-center gap-1.5 rounded-md border border-parchment-400 px-3 py-1 text-sm text-ink-700 hover:border-gold-500 hover:text-ink-900 cursor-pointer"
+          >
+            <Eye size={14} /> Open
+          </button>
           <button
             onClick={() => download(c.id)}
             disabled={busyId !== null}
@@ -80,6 +90,7 @@ function UserCharacters({ userId }: { userId: string }) {
           >
             <Download size={14} /> {busyId === c.id ? 'Preparing…' : 'Download JSON'}
           </button>
+          </div>
         </div>
       ))}
       {message && <p className="text-sm text-danger">{message}</p>}
@@ -145,8 +156,8 @@ export function AdminPage() {
         <h1 className="mt-4 font-display text-3xl text-ink-900">Account access</h1>
         <p className="mt-2 text-ink-500">
           Approved accounts can keep several characters, run several campaigns, and play in several
-          campaigns. Everyone else gets one of each. Open an account to download any of its
-          characters as a Squire file.
+          campaigns. Everyone else gets one of each. Click an account to open any of its
+          characters read-only, or download one as a Squire file.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
@@ -219,7 +230,7 @@ export function AdminPage() {
                   </tr>
                   {openUserId === u.id && (
                     <tr className="border-b border-parchment-300 bg-parchment-100">
-                      <td colSpan={4} className="px-9 py-3"><UserCharacters userId={u.id} /></td>
+                      <td colSpan={4} className="px-9 py-3"><UserCharacters userId={u.id} ownerLabel={u.email} /></td>
                     </tr>
                   )}
                   </Fragment>

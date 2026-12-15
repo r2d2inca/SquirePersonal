@@ -45,6 +45,7 @@ import { JoinCampaignModal } from '@/components/campaign/JoinCampaignModal'
 import { CampaignPanel } from '@/components/campaign/CampaignPanel'
 import { CharacterRosterModal } from '@/components/character/CharacterRosterModal'
 import { useProfile } from '@/hooks/useProfile'
+import { useAdminViewStore } from '@/stores/adminViewStore'
 import type { CharacterUpdate, SpellInsert, SpellUpdate } from '@/lib/types/database'
 
 export function DashboardPage() {
@@ -62,9 +63,12 @@ export function DashboardPage() {
   const { spellSlots, isLoading: slotsLoading, upsertSlots, expendSlot, restoreSlot, longRest } = useSpellSlots(character?.id)
   const { items, addItem, updateItem, deleteItem } = useInventory(character?.id)
   const { effects, addEffect, removeEffect } = useActiveEffects(character?.id)
-  const { sessions, addSession, updateSession, deleteSession } = useSessionLogs(user?.id, character?.id)
-  const { entries: loreEntries, addEntry: addLore, updateEntry: updateLore, deleteEntry: deleteLore } = useLoreEntries(user?.id, character?.id)
-  const { notes, addNote, updateNote, deleteNote } = useNotes(user?.id, character?.id)
+  // Admin viewing a player's character: their notes, lore and logs belong to them.
+  const adminView = useAdminViewStore()
+  const dataUserId = adminView.characterId ? character?.user_id : user?.id
+  const { sessions, addSession, updateSession, deleteSession } = useSessionLogs(dataUserId, character?.id)
+  const { entries: loreEntries, addEntry: addLore, updateEntry: updateLore, deleteEntry: deleteLore } = useLoreEntries(dataUserId, character?.id)
+  const { notes, addNote, updateNote, deleteNote } = useNotes(dataUserId, character?.id)
   const { messages, isLoading: aiLoading, sendMessage, clearMessages } = useAI()
 
   // Auto-update AC when equipped armor changes
@@ -618,6 +622,20 @@ export function DashboardPage() {
 
   return (
     <AppShell character={character} activeEffects={effects} onLogout={signOut} onJoinCampaign={() => setShowJoinCampaign(true)} onOpenCharacters={hasMultiAccess ? () => setShowRoster(true) : undefined}>
+      {adminView.characterId && (
+        <div className="sticky top-0 z-30 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gold-500 bg-gold-100 px-4 py-2 text-sm text-ink-900">
+          <span>
+            <strong>Viewing {character.name}</strong>
+            {adminView.ownerLabel ? ` (${adminView.ownerLabel})` : ''} — read only. Changes you make here are not saved.
+          </span>
+          <button
+            onClick={() => { adminView.exit(); navigate('/admin') }}
+            className="rounded-md border border-gold-600 px-3 py-1 font-display text-xs uppercase tracking-wider hover:bg-gold-200 cursor-pointer"
+          >
+            Exit view
+          </button>
+        </div>
+      )}
       {activeTab === 'character' && (
         <CharacterSheet
           character={character}
