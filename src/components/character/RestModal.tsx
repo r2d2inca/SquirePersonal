@@ -101,7 +101,8 @@ export function RestModal({ open, onClose, character, restType, onShortRest, onL
   }
 
   // Short Rest
-  const avgHeal = Math.max(1, Math.floor(hitDie / 2) + 1 + conMod) * hitDiceCount
+  const trollHealing = character.features.some((f) => f.name === 'Troll Healing')
+  const avgHeal = Math.max(1, (trollHealing ? hitDie : Math.floor(hitDie / 2) + 1) + conMod) * hitDiceCount
   const maxDice = Math.max(0, character.hit_dice_remaining)
 
   return (
@@ -110,7 +111,9 @@ export function RestModal({ open, onClose, character, restType, onShortRest, onL
         <div className="flex items-center gap-3 mb-4">
           <Coffee size={24} className="text-gold-500" />
           <p className="text-sm text-ink-700">
-            Spend hit dice to recover HP. Each die rolls 1d{hitDie} + {conMod >= 0 ? conMod : conMod} (CON).
+            {trollHealing
+              ? `Spend hit dice to recover HP. Troll Healing: each die heals its maximum, ${hitDie} + ${conMod} (CON).`
+              : `Spend hit dice to recover HP. Each die rolls 1d${hitDie} + ${conMod} (CON).`}
           </p>
         </div>
 
@@ -132,7 +135,7 @@ export function RestModal({ open, onClose, character, restType, onShortRest, onL
             </div>
             <div className="flex justify-between text-xs text-ink-400 mt-1">
               <span>Available: {character.hit_dice_remaining}</span>
-              <span>Avg heal: ~{avgHeal} HP</span>
+              <span>{trollHealing ? `Heals: ${avgHeal} HP` : `Avg heal: ~${avgHeal} HP`}</span>
             </div>
           </div>
 

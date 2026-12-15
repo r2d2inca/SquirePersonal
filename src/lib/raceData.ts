@@ -743,6 +743,48 @@ export const RACE_DATA: Record<string, RaceData> = {
   },
 
   // Van Richten's Guide to Ravenloft (lineage)
+  Troll: {
+    description: 'Tall, lanky, and fiercely tribal, trolls are renowned for their savage resilience and the uncanny speed at which their bodies mend. Homebrew species from the World of Warcraft setting.',
+    speed: 30,
+    size: 'Medium',
+    languages: ['Common'],
+    features: [
+      {
+        name: 'Bloodied Frenzy',
+        description: 'While you are Bloodied, you have Advantage on attack rolls.',
+        source: 'Species',
+      },
+      {
+        name: 'Darkvision',
+        description: 'You have Darkvision with a range of 60 feet.',
+        source: 'Species',
+      },
+      {
+        name: 'Troll Healing',
+        description: 'When you expend Hit Point Dice to regain Hit Points after a Short Rest, you regain Hit Points equal to the maximum roll of the dice plus your Constitution modifier. The Short Rest dialog applies this automatically.',
+        source: 'Species',
+      },
+      {
+        name: 'Troll Lineage',
+        description: 'You are part of a lineage that grants you supernatural qualities. Choose Amani Troll, Darkspear Troll, or Zandalari Troll.',
+        source: 'Species',
+      },
+    ],
+    subraces: [
+      {
+        index: 'amani', name: 'Amani Troll', description: 'Regain a Hit Point Die whenever you spend Heroic Inspiration.',
+        featureReplacements: [{ replaces: 'Troll Lineage', feature: { name: 'Troll Lineage: Amani', description: 'Whenever you spend Heroic Inspiration, you regain 1 expended Hit Point Die.', source: 'Species' } }],
+      },
+      {
+        index: 'darkspear', name: 'Darkspear Troll', description: 'Dash through ice, rubble, snow, and undergrowth without slowing.',
+        featureReplacements: [{ replaces: 'Troll Lineage', feature: { name: 'Troll Lineage: Darkspear', description: 'When you take the Dash action, Difficult Terrain made of ice, rubble, snow, or undergrowth doesn\'t cost you extra movement until the end of your turn. Renown: your Renown Score with the Darkspear Tribe (Horde) starts at 3.', source: 'Species' } }],
+      },
+      {
+        index: 'zandalari', name: 'Zandalari Troll', description: 'Turn a natural 1 into Heroic Inspiration.',
+        featureReplacements: [{ replaces: 'Troll Lineage', feature: { name: 'Troll Lineage: Zandalari', description: 'If you roll a 1 on the d20 for a D20 Test, you gain Heroic Inspiration at the end of the current turn. Renown: your Renown Score with the Darkspear Tribe (Horde) starts at 3.', source: 'Species' } }],
+      },
+    ],
+  },
   Dhampir: {
     description: 'Poised between the worlds of the living and the dead, dhampirs retain their grip on life yet are endlessly tested by vicious hungers. Their ties to the undead grant them a taste of a vampire\'s deathless prowess: heightened speed, darkvision, and a life-draining bite.',
     speed: 35,

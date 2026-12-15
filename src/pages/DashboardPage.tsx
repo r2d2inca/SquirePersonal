@@ -529,9 +529,11 @@ export function DashboardPage() {
     if (!character) return
     const hitDie = parseInt(character.hit_dice_total.match(/d(\d+)/)?.[1] ?? '8')
     const conMod = abilityModifier(character.constitution)
+    // Troll Healing: each Hit Die spent heals its maximum instead of being rolled
+    const maxDice = character.features.some(f => f.name === 'Troll Healing')
     let totalHeal = 0
     for (let i = 0; i < hitDiceToSpend; i++) {
-      totalHeal += Math.max(1, Math.floor(Math.random() * hitDie) + 1 + conMod)
+      totalHeal += Math.max(1, (maxDice ? hitDie : Math.floor(Math.random() * hitDie) + 1) + conMod)
     }
     const newHp = Math.min(character.max_hp, character.current_hp + totalHeal)
     const updates: Parameters<typeof updateCharacter>[0]['updates'] = {

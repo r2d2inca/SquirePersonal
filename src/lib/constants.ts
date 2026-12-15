@@ -47,7 +47,7 @@ export const CLASSES = [
 
 export const RACES = [
   'Aasimar', 'Changeling', 'Dhampir', 'Disembodied', 'Dragonborn', 'Dwarf', 'Elf', 'Gnome', 'Goblin',
-  'Goliath', 'Halfling', 'Hederan', 'Human', 'Orc', 'Plasmoid', 'Tiefling', 'Tortle', 'Triton',
+  'Goliath', 'Halfling', 'Hederan', 'Human', 'Orc', 'Plasmoid', 'Tiefling', 'Tortle', 'Triton', 'Troll',
 ] as const
 
 export const BACKGROUNDS = [
