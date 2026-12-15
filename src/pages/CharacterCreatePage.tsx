@@ -48,6 +48,7 @@ import {
   User, Brain, Scroll, Heart, Check, X, Dices, Minus, Plus,
   Backpack, Wand2, Search, Loader2, Info, FileText, Upload,
 } from 'lucide-react'
+import { Crest } from '@/components/brand/Logo'
 import { ImportCharacterModal } from '@/components/character/ImportCharacterModal'
 import { DRAGON_ELEMENTS, getCompanionStats, type DragonElement } from '@/lib/dragonCompanion'
 import type { Proficiencies, Feature } from '@/lib/types/database'
@@ -1230,7 +1231,7 @@ export function CharacterCreatePage() {
       <div className="min-h-screen bg-parchment-200 py-6 px-4">
         <div className="max-w-xl mx-auto">
           <div className="text-center mb-8">
-            <Swords className="text-gold-400 mx-auto mb-2" size={36} />
+            <Crest className="mx-auto mb-2 h-16 w-16 text-brand-gold" />
             <h1 className="font-display text-2xl text-ink-900">Create Your Character</h1>
             <p className="text-ink-500 text-sm mt-1">Choose how you'd like to get started</p>
           </div>
@@ -1242,7 +1243,7 @@ export function CharacterCreatePage() {
             >
               <div className="flex items-start gap-4">
                 <div className="p-2.5 bg-gold-200 rounded-lg group-hover:bg-gold-300 transition-colors">
-                  <Swords size={24} className="text-gold-700" />
+                  <Sparkles size={24} className="text-gold-700" />
                 </div>
                 <div>
                   <div className="font-display text-lg text-ink-900">Build from Scratch</div>
@@ -1314,7 +1315,7 @@ export function CharacterCreatePage() {
       <div className="max-w-3xl mx-auto">
         {/* Header */}
         <div className="text-center mb-6">
-          <Swords className="text-gold-400 mx-auto mb-2" size={36} />
+          <Crest className="mx-auto mb-2 h-16 w-16 text-brand-gold" />
           <h1 className="font-display text-2xl text-ink-900">Create Your Character</h1>
           <p className="text-ink-500 text-sm mt-1">2024 Player's Handbook</p>
         </div>
@@ -3114,7 +3115,7 @@ export function CharacterCreatePage() {
             <Button onClick={handleCreate} disabled={isCreating || !canProceed()}>
               {isCreating ? 'Creating...' : (
                 <>
-                  <Swords size={14} className="mr-1" /> Create Character
+                  <Sparkles size={14} className="mr-1" /> Create Character
                 </>
               )}
             </Button>

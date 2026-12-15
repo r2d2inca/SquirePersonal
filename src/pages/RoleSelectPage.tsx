@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuth } from '@/hooks/useAuth'
 import { useProfile } from '@/hooks/useProfile'
-import { Shield, Crown, Swords, LogOut } from 'lucide-react'
+import { Shield, Crown, LogOut } from 'lucide-react'
+import { Crest } from '@/components/brand/Logo'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 
 export function RoleSelectPage() {
@@ -58,7 +59,7 @@ export function RoleSelectPage() {
     <div className="min-h-screen bg-parchment-200 flex items-center justify-center px-4">
       <div className="max-w-2xl w-full">
         <div className="text-center mb-10">
-          <Swords className="text-gold-400 mx-auto mb-4" size={48} />
+          <Crest className="mx-auto mb-4 h-24 w-24 text-brand-gold" />
           <h1 className="font-display text-4xl text-ink-900 mb-2">Welcome to Squire</h1>
           <p className="text-ink-500 text-lg">Every hero needs a Squire</p>
         </div>

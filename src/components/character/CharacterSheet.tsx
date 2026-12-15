@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Moon, Coffee, ArrowUp, Trash2, Swords, Sparkles, User, Plus } from 'lucide-react'
+import { Moon, Coffee, ArrowUp, Trash2, BarChart3, Sparkles, User, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { playSound } from '@/lib/sound'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -56,7 +56,7 @@ interface CharacterSheetProps {
 }
 
 const TABS: { id: SheetTab; label: string; shortLabel: string; icon: React.ReactNode }[] = [
-  { id: 'stats', label: 'Stats & Skills', shortLabel: 'Stats', icon: <Swords size={14} /> },
+  { id: 'stats', label: 'Stats & Skills', shortLabel: 'Stats', icon: <BarChart3 size={14} /> },
   { id: 'features', label: 'Features & Feats', shortLabel: 'Features', icon: <Sparkles size={14} /> },
   { id: 'personality', label: 'Personality', shortLabel: 'Personal', icon: <User size={14} /> },
 ]

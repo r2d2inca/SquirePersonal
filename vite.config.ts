@@ -253,9 +253,9 @@ export default defineConfig({
       manifest: {
         name: 'Squire',
         short_name: 'Squire',
-        description: 'Every Hero Needs a Squire — D&D 5e Companion',
-        theme_color: '#1e160e',
-        background_color: '#ecdcc0',
+        description: 'Every Hero Needs a Squire — a fifth-edition companion',
+        theme_color: '#0F0B05',
+        background_color: '#0F0B05',
         display: 'standalone',
         orientation: 'portrait',
         icons: [

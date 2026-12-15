@@ -39,6 +39,20 @@
   --color-success: #2d6b3f;
   --color-warning: #b8860b;
   --color-temphp: #0e7490;
+  /* Brand book palette (Squire Brand/04 Fonts and Colors/colors.txt) — used by the public site.
+     Six official colours; the *-50/-200/deep/soft tokens are tints between two palette colours
+     for alternating light sections and small text on cream (kept warm — gold is the only accent). */
+  --color-brand-ember: #0F0B05;        /* page / app background */
+  --color-brand-leather: #1A1409;      /* cards, surfaces, secondary background */
+  --color-brand-gold: #C9A44A;         /* crest, headings, primary actions */
+  --color-brand-gold-muted: #8B7032;   /* rules, borders, labels */
+  --color-brand-gold-deep: #6E5826;    /* muted gold darkened for small text on cream (AA) */
+  --color-brand-parchment: #A69272;    /* body text on dark */
+  --color-brand-cream: #EFE3C6;        /* wordmark, light-variant stock, highlights */
+  --color-brand-cream-50: #F6EEDB;     /* lighter cream (cards on cream) */
+  --color-brand-cream-200: #E5D6B4;    /* darker cream (alternate sections) */
+  --color-brand-ink-soft: #4A3B1F;     /* secondary text on cream */
+
 
   --font-display: 'MedievalSharp', 'Cinzel', serif;
   --font-body: 'Crimson Text', 'Palatino', serif;

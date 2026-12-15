@@ -12,9 +12,10 @@ import { Badge } from '@/components/ui/Badge'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { Divider } from '@/components/ui/Divider'
 import {
-  Swords, ChevronRight, ChevronLeft, Check, BookOpen, Map,
+  ChevronRight, ChevronLeft, Check, BookOpen, Map,
   Shield, Users, Sparkles, Copy, Loader2, Scroll, Crown,
 } from 'lucide-react'
+import { Crest } from '@/components/brand/Logo'
 import { CAMPAIGN_TEMPLATES, TONE_OPTIONS, type CampaignTemplate } from '@/lib/campaignTemplates'
 import { generateSessionRecap } from '@/hooks/useAI'
 
@@ -222,7 +223,7 @@ export function CampaignCreatePage() {
       <div className="max-w-4xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
-          <Swords size={28} className="text-gold-400" />
+          <Crest className="h-12 w-12 text-brand-gold" />
           <h1 className="font-display text-3xl text-ink-900">Create Campaign</h1>
         </div>
 
@@ -531,7 +532,7 @@ export function CampaignCreatePage() {
               </Button>
               {step === 'content' ? (
                 <Button onClick={handleCreate} disabled={creating || !canProceed()}>
-                  {creating ? <Loader2 size={14} className="mr-1 animate-spin" /> : <Swords size={14} className="mr-1" />}
+                  {creating ? <Loader2 size={14} className="mr-1 animate-spin" /> : <Check size={14} className="mr-1" />}
                   {creating ? 'Creating...' : 'Create Campaign'}
                 </Button>
               ) : (
