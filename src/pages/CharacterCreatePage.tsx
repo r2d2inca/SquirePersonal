@@ -404,7 +404,9 @@ export function CharacterCreatePage() {
 
   const hitDie = CLASS_HIT_DICE[selectedClass.toLowerCase()] || (classData?.hitDie ?? 10)
   const conMod = abilityModifier(finalScoresWithASI.constitution)
-  const hpBonus = computeHpBonus(getAllFeatures(), startingLevel)
+  // Draconic Resilience: +3 HP at Sorcerer level 3 and +1 per Sorcerer level after
+  const draconicHp = selectedClass === 'Sorcerer' && needsSubclass && selectedSubclass === 'Draconic Sorcery' ? startingLevel : 0
+  const hpBonus = computeHpBonus(getAllFeatures(), startingLevel) + draconicHp
   const startingHp = computeTotalHp(hitDie, conMod, startingLevel, hpBonus)
 
   // All auto-granted proficiencies

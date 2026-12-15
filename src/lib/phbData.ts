@@ -453,9 +453,49 @@ export const CLASS_CHOICES: Record<string, ClassChoiceData> = {
     subclassLabel: 'Sorcerer Subclass',
     subclassLevel: 3,
     subclasses: [
-      { index: 'aberrant', name: 'Aberrant Sorcery', description: 'Sorcerers touched by the Far Realm or aberrant forces. They gain telepathic abilities, can warp space around them, and eventually transform into an aberrant form with powerful psychic abilities.' },
-      { index: 'clockwork', name: 'Clockwork Sorcery', description: 'Sorcerers infused with the power of order from Mechanus. They can restore balance by canceling advantage or disadvantage, gain armor-like protection, and impose order on the chaos of combat.' },
-      { index: 'draconic', name: 'Draconic Sorcery', description: 'Sorcerers whose power traces back to a draconic ancestor. They manifest dragon-like traits including resilient scales, elemental affinity, and eventually dragon wings.' },
+      { index: 'aberrant', name: 'Aberrant Sorcery', description: 'Sorcerers touched by the Far Realm or aberrant forces. They gain telepathic abilities, can warp space around them, and eventually transform into an aberrant form with powerful psychic abilities.',
+        spells: [
+          { name: "Arms of Hadar", index: 'arms-of-hadar', level: 1, grantedAtLevel: 3 },
+          { name: "Dissonant Whispers", index: 'dissonant-whispers', level: 1, grantedAtLevel: 3 },
+          { name: "Calm Emotions", index: 'calm-emotions', level: 2, grantedAtLevel: 3 },
+          { name: "Detect Thoughts", index: 'detect-thoughts', level: 2, grantedAtLevel: 3 },
+          { name: "Mind Sliver", index: 'mind-sliver', level: 0, grantedAtLevel: 3 },
+          { name: "Hunger of Hadar", index: 'hunger-of-hadar', level: 3, grantedAtLevel: 5 },
+          { name: "Sending", index: 'sending', level: 3, grantedAtLevel: 5 },
+          { name: "Evard's Black Tentacles", index: 'evards-black-tentacles', level: 4, grantedAtLevel: 7 },
+          { name: "Summon Aberration", index: 'summon-aberration', level: 4, grantedAtLevel: 7 },
+          { name: "Rary's Telepathic Bond", index: 'rarys-telepathic-bond', level: 5, grantedAtLevel: 9 },
+          { name: "Telekinesis", index: 'telekinesis', level: 5, grantedAtLevel: 9 },
+        ],
+      },
+      { index: 'clockwork', name: 'Clockwork Sorcery', description: 'Sorcerers infused with the power of order from Mechanus. They can restore balance by canceling advantage or disadvantage, gain armor-like protection, and impose order on the chaos of combat.',
+        spells: [
+          { name: "Alarm", index: 'alarm', level: 1, grantedAtLevel: 3 },
+          { name: "Protection from Evil and Good", index: 'protection-from-evil-and-good', level: 1, grantedAtLevel: 3 },
+          { name: "Aid", index: 'aid', level: 2, grantedAtLevel: 3 },
+          { name: "Lesser Restoration", index: 'lesser-restoration', level: 2, grantedAtLevel: 3 },
+          { name: "Dispel Magic", index: 'dispel-magic', level: 3, grantedAtLevel: 5 },
+          { name: "Protection from Energy", index: 'protection-from-energy', level: 3, grantedAtLevel: 5 },
+          { name: "Freedom of Movement", index: 'freedom-of-movement', level: 4, grantedAtLevel: 7 },
+          { name: "Summon Construct", index: 'summon-construct', level: 4, grantedAtLevel: 7 },
+          { name: "Greater Restoration", index: 'greater-restoration', level: 5, grantedAtLevel: 9 },
+          { name: "Wall of Force", index: 'wall-of-force', level: 5, grantedAtLevel: 9 },
+        ],
+      },
+      { index: 'draconic', name: 'Draconic Sorcery', description: 'Sorcerers whose power traces back to a draconic ancestor. They manifest dragon-like traits including resilient scales, elemental affinity, and eventually dragon wings.',
+        spells: [
+          { name: "Chromatic Orb", index: 'chromatic-orb', level: 1, grantedAtLevel: 3 },
+          { name: "Command", index: 'command', level: 1, grantedAtLevel: 3 },
+          { name: "Alter Self", index: 'alter-self', level: 2, grantedAtLevel: 3 },
+          { name: "Dragon's Breath", index: 'dragons-breath', level: 2, grantedAtLevel: 3 },
+          { name: "Fear", index: 'fear', level: 3, grantedAtLevel: 5 },
+          { name: "Fly", index: 'fly', level: 3, grantedAtLevel: 5 },
+          { name: "Arcane Eye", index: 'arcane-eye', level: 4, grantedAtLevel: 7 },
+          { name: "Charm Monster", index: 'charm-monster', level: 4, grantedAtLevel: 7 },
+          { name: "Legend Lore", index: 'legend-lore', level: 5, grantedAtLevel: 9 },
+          { name: "Summon Dragon", index: 'summon-dragon', level: 5, grantedAtLevel: 9 },
+        ],
+      },
       { index: 'wild-magic', name: 'Wild Magic Sorcery', description: 'Sorcerers whose innate magic is volatile and unpredictable. Wild Magic sorcerers can bend luck with Tides of Chaos but risk triggering chaotic Wild Magic Surges.' },
     ],
     featureChoices: [
@@ -665,7 +705,10 @@ export function getSubclassSpells(
 ): SubclassSpell[] {
   const data = CLASS_CHOICES[classIndex.toLowerCase()]
   if (!data) return []
-  const subclass = data.subclasses.find((s) => s.index === subclassIndex)
+  // Accept the subclass index ("draconic") or its slugified name ("draconic-sorcery")
+  const subclass = data.subclasses.find(
+    (s) => s.index === subclassIndex || s.name.toLowerCase().replace(/\s+/g, '-') === subclassIndex
+  )
   if (!subclass?.spells) return []
   if (characterLevel === undefined) return subclass.spells
   return subclass.spells.filter((s) => s.grantedAtLevel <= characterLevel)

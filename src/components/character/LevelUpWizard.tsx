@@ -191,7 +191,11 @@ export function LevelUpWizard({ open, onClose, character, currentSpellSlots, exi
   const conMod = abilityModifier(character.constitution)
   const avgHp = Math.floor(hitDie / 2) + 1
   const featureHpPerLevel = computeHpBonusPerLevel(character.features ?? [])
-  const hpGain = (hpMethod === 'average' ? avgHp + conMod : (hpRoll || avgHp) + conMod) + featureHpPerLevel
+  // Draconic Resilience: +1 HP per Sorcerer level, or the full bonus when the subclass is taken now
+  const draconicHp = classIndex !== 'sorcerer' ? 0
+    : currentClassSubclass === 'Draconic Sorcery' ? 1
+    : selectedSubclass === 'Draconic Sorcery' && classLevelAfter >= 3 ? classLevelAfter : 0
+  const hpGain = (hpMethod === 'average' ? avgHp + conMod : (hpRoll || avgHp) + conMod) + featureHpPerLevel + draconicHp
 
   const hasASI = levelData?.features.some((f) => f.name.includes('Ability Score Improvement')) ?? false
   const hasSubclassFeature = levelData?.features.some((f) => f.name.toLowerCase().includes('subclass feature')) ?? false
