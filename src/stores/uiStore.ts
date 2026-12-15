@@ -9,6 +9,9 @@ interface UIState {
   sidebarOpen: boolean
   modalOpen: string | null
   campaignSubTab: CampaignSubTab
+  /** Campaign shown on the player's Campaign tab when they are in more than one. */
+  playerCampaignId: string | null
+  setPlayerCampaignId: (id: string | null) => void
   setActiveTab: (tab: TabId) => void
   toggleSidebar: () => void
   setSidebarOpen: (open: boolean) => void
@@ -22,6 +25,8 @@ export const useUIStore = create<UIState>((set) => ({
   sidebarOpen: true,
   modalOpen: null,
   campaignSubTab: 'members',
+  playerCampaignId: null,
+  setPlayerCampaignId: (id) => set({ playerCampaignId: id }),
   setActiveTab: (tab) => set({ activeTab: tab }),
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   setSidebarOpen: (open) => set({ sidebarOpen: open }),

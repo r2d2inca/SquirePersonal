@@ -43,6 +43,8 @@ import { getSpellcasting2024, getWarlockPactMagic, spellcastingClassKey, subclas
 import { getClassLevels as getMulticlassLevels, getMulticlassCasterLevel, getMulticlassSpellSlots, isMulticlassed } from '@/lib/multiclass'
 import { JoinCampaignModal } from '@/components/campaign/JoinCampaignModal'
 import { CampaignPanel } from '@/components/campaign/CampaignPanel'
+import { CharacterRosterModal } from '@/components/character/CharacterRosterModal'
+import { useProfile } from '@/hooks/useProfile'
 import type { CharacterUpdate, SpellInsert, SpellUpdate } from '@/lib/types/database'
 
 export function DashboardPage() {
@@ -51,6 +53,8 @@ export function DashboardPage() {
   const activeTab = useUIStore((s) => s.activeTab)
   const [showLevelUp, setShowLevelUp] = useState(false)
   const [showJoinCampaign, setShowJoinCampaign] = useState(false)
+  const [showRoster, setShowRoster] = useState(false)
+  const { hasMultiAccess } = useProfile(user?.id)
   const [restType, setRestType] = useState<'short' | 'long' | null>(null)
 
   const { character, isLoading: charLoading, updateCharacter } = useCharacter(user?.id)
@@ -376,6 +380,17 @@ export function DashboardPage() {
             description="Create your first character to get started with Squire."
             action={{ label: 'Create Character', onClick: () => navigate('/new-character') }}
           />
+          {hasMultiAccess && user && (
+            <>
+              <button
+                onClick={() => setShowRoster(true)}
+                className="mt-4 block mx-auto text-sm text-gold-700 underline underline-offset-4 hover:text-gold-600 cursor-pointer"
+              >
+                Choose from my characters
+              </button>
+              <CharacterRosterModal open={showRoster} onClose={() => setShowRoster(false)} userId={user.id} />
+            </>
+          )}
           <button
             onClick={signOut}
             className="mt-6 inline-flex items-center gap-2 px-4 py-2 text-sm text-ink-500 hover:text-ink-900 transition-colors cursor-pointer"
@@ -602,7 +617,7 @@ export function DashboardPage() {
   }
 
   return (
-    <AppShell character={character} activeEffects={effects} onLogout={signOut} onJoinCampaign={() => setShowJoinCampaign(true)}>
+    <AppShell character={character} activeEffects={effects} onLogout={signOut} onJoinCampaign={() => setShowJoinCampaign(true)} onOpenCharacters={hasMultiAccess ? () => setShowRoster(true) : undefined}>
       {activeTab === 'character' && (
         <CharacterSheet
           character={character}
@@ -755,6 +770,9 @@ export function DashboardPage() {
         open={showJoinCampaign}
         onClose={() => setShowJoinCampaign(false)}
       />
+      {hasMultiAccess && user && (
+        <CharacterRosterModal open={showRoster} onClose={() => setShowRoster(false)} userId={user.id} />
+      )}
     </AppShell>
   )
 }

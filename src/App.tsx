@@ -14,6 +14,7 @@ import { CharacterCreatePage } from '@/pages/CharacterCreatePage'
 import { DMDashboardPage } from '@/pages/DMDashboardPage'
 import { CampaignCreatePage } from '@/pages/CampaignCreatePage'
 import { AccountPage } from '@/pages/AccountPage'
+import { AdminPage } from '@/pages/AdminPage'
 import { LandingPage } from '@/pages/marketing/LandingPage'
 import { FeaturesPage } from '@/pages/marketing/FeaturesPage'
 import { AboutPage } from '@/pages/marketing/AboutPage'
@@ -58,6 +59,7 @@ export default function App() {
               </Route>
               <Route path="/select-role" element={<RoleSelectPage />} />
               <Route path="/account" element={<AccountPage />} />
+              <Route path="/admin" element={<AdminPage />} />
             </Route>
             {/* Catch-all 404 */}
             <Route path="*" element={<NotFoundPage />} />

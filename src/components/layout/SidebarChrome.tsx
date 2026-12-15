@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
-  ChevronLeft, ChevronRight, ChevronUp, Dices, Globe, LogOut, Moon, Sun, UserCircle, Volume2, VolumeX,
+  ChevronLeft, ChevronRight, ChevronUp, Dices, Globe, LogOut, Moon, ShieldCheck, Sun, UserCircle, Volume2, VolumeX,
   type LucideIcon,
 } from 'lucide-react'
 import { Crest, Wordmark } from '@/components/brand/Logo'
@@ -9,6 +9,8 @@ import { useThemeStore } from '@/stores/themeStore'
 import { useDiceStore } from '@/stores/diceStore'
 import { useSoundStore } from '@/stores/soundStore'
 import { playSound } from '@/lib/sound'
+import { useAuth } from '@/hooks/useAuth'
+import { useProfile } from '@/hooks/useProfile'
 
 /**
  * Shared pieces of the player and Game Master sidebars. The sidebar is always dark, whatever
@@ -117,6 +119,8 @@ export function SidebarFooter({ open, onToggleOpen, menuItems, onLogout }: {
   const toggleDice = useDiceStore((s) => s.toggleOpen)
   const { enabled: soundEnabled, volume, toggleEnabled: toggleSound, setVolume } = useSoundStore()
   const [menuOpen, setMenuOpen] = useState(false)
+  const { user } = useAuth()
+  const { isAdmin } = useProfile(user?.id)
   const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -135,6 +139,7 @@ export function SidebarFooter({ open, onToggleOpen, menuItems, onLogout }: {
   const items: SidebarMenuItem[] = [
     { icon: UserCircle, label: 'Account settings', to: '/account' },
     ...menuItems,
+    ...(isAdmin ? [{ icon: ShieldCheck, label: 'Account access (admin)', to: '/admin' }] : []),
     { icon: Globe, label: 'Squire website', to: '/' },
   ]
 

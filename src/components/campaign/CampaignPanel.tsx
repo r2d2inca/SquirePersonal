@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { Users, BookOpen, Map, MessageCircle, Compass, Target, Swords, CalendarDays } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Users, BookOpen, Map, MessageCircle, Compass, Target, Swords, CalendarDays, LogOut } from 'lucide-react'
 import { useUIStore, type CampaignSubTab } from '@/stores/uiStore'
 import { usePlayerCampaign } from '@/hooks/usePlayerCampaign'
 import { useCampaignMembers } from '@/hooks/useCampaignMembers'
@@ -9,6 +9,9 @@ import { useCampaignQuests } from '@/hooks/useCampaignQuests'
 import { useCampaignScheduling } from '@/hooks/useCampaignScheduling'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { useCharacters } from '@/hooks/useCharacters'
+import { useProfile } from '@/hooks/useProfile'
 import { CampaignMembersSection } from './CampaignMembersSection'
 import { CampaignSessionLogsSection } from './CampaignSessionLogsSection'
 import { CampaignLoreSection } from './CampaignLoreSection'
@@ -32,7 +35,21 @@ interface CampaignPanelProps {
 }
 
 export function CampaignPanel({ userId }: CampaignPanelProps) {
-  const { campaign, isLoading } = usePlayerCampaign(userId)
+  const { campaign, membership, campaigns, selectCampaign, leaveCampaign, assignCharacter, isLoading } = usePlayerCampaign(userId)
+  const { hasMultiAccess } = useProfile(userId)
+  const { characters } = useCharacters(hasMultiAccess ? userId : undefined)
+  const [confirmLeave, setConfirmLeave] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const isPlayer = membership?.role === 'player'
+
+  async function run(action: () => Promise<unknown>) {
+    setActionError(null)
+    try {
+      await action()
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Something went wrong')
+    }
+  }
   const { members } = useCampaignMembers(campaign?.id)
   const { logs, addLog, updateLog, deleteLog } = useCampaignSessionLogs(campaign?.id)
   const { entries: loreEntries, addEntry: addLore, updateEntry: updateLore, deleteEntry: deleteLore } = useCampaignLore(campaign?.id)
@@ -79,12 +96,67 @@ export function CampaignPanel({ userId }: CampaignPanelProps) {
   return (
     <div className="space-y-6">
       {/* Campaign header */}
-      <div>
-        <h1 className="font-display text-2xl text-ink-900">{campaign.name}</h1>
-        {campaign.description && (
-          <p className="text-sm text-ink-500 mt-1">{campaign.description}</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          {campaigns.length > 1 ? (
+            <select
+              value={campaign.id}
+              onChange={(e) => selectCampaign(e.target.value)}
+              aria-label="Campaign"
+              className="max-w-full rounded-md border border-parchment-400 bg-parchment-50 px-3 py-1.5 font-display text-2xl text-ink-900"
+            >
+              {campaigns.map((pc) => (
+                <option key={pc.campaign.id} value={pc.campaign.id}>{pc.campaign.name}</option>
+              ))}
+            </select>
+          ) : (
+            <h1 className="font-display text-2xl text-ink-900">{campaign.name}</h1>
+          )}
+          {campaign.description && (
+            <p className="text-sm text-ink-500 mt-1">{campaign.description}</p>
+          )}
+        </div>
+
+        {isPlayer && (
+          <div className="flex flex-wrap items-center gap-3">
+            {hasMultiAccess && characters.length > 1 && (
+              <label className="flex items-center gap-2 text-sm text-ink-500">
+                Playing as
+                <select
+                  value={membership?.character_id ?? ''}
+                  onChange={(e) => run(() => assignCharacter({ campaignId: campaign.id, characterId: e.target.value }))}
+                  className="rounded-md border border-parchment-400 bg-parchment-50 px-2 py-1 text-sm text-ink-900"
+                >
+                  {!membership?.character_id && <option value="" disabled>Choose a character</option>}
+                  {characters.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <button
+              onClick={() => setConfirmLeave(true)}
+              className="inline-flex items-center gap-1.5 text-sm text-ink-500 hover:text-danger cursor-pointer"
+            >
+              <LogOut size={14} /> Leave campaign
+            </button>
+          </div>
         )}
       </div>
+      {actionError && <p className="text-sm text-danger">{actionError}</p>}
+
+      <ConfirmDialog
+        open={confirmLeave}
+        onClose={() => setConfirmLeave(false)}
+        onConfirm={() => {
+          setConfirmLeave(false)
+          if (membership) run(() => leaveCampaign(membership.id))
+        }}
+        title="Leave campaign"
+        message={`Leave ${campaign.name}? You will need a new invite code from the Game Master to come back.`}
+        confirmLabel="Leave"
+        variant="danger"
+      />
 
       {/* Sub-tab bar */}
       <div className="flex items-center gap-1 border-b border-parchment-300">

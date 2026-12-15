@@ -13,9 +13,10 @@ interface AppShellProps {
   activeEffects?: ActiveEffect[]
   onLogout?: () => void
   onJoinCampaign?: () => void
+  onOpenCharacters?: () => void
 }
 
-export function AppShell({ children, character, activeEffects, onLogout, onJoinCampaign }: AppShellProps) {
+export function AppShell({ children, character, activeEffects, onLogout, onJoinCampaign, onOpenCharacters }: AppShellProps) {
   const sidebarOpen = useUIStore((s) => s.sidebarOpen)
 
   return (
@@ -31,6 +32,7 @@ export function AppShell({ children, character, activeEffects, onLogout, onJoinC
           characterLevel={character?.level}
           onLogout={onLogout}
           onJoinCampaign={onJoinCampaign}
+          onOpenCharacters={onOpenCharacters}
         />
       </div>
 

@@ -22,12 +22,15 @@ interface SidebarProps {
   characterLevel?: number
   onLogout?: () => void
   onJoinCampaign?: () => void
+  /** Shown only for accounts allowed several characters. */
+  onOpenCharacters?: () => void
 }
 
-export function Sidebar({ characterName, characterClass, characterLevel, onLogout, onJoinCampaign }: SidebarProps) {
+export function Sidebar({ characterName, characterClass, characterLevel, onLogout, onJoinCampaign, onOpenCharacters }: SidebarProps) {
   const { activeTab, setActiveTab, sidebarOpen, toggleSidebar } = useUIStore()
 
   const menuItems: SidebarMenuItem[] = [
+    ...(onOpenCharacters ? [{ icon: Shield, label: 'My characters', onClick: onOpenCharacters }] : []),
     { icon: Crown, label: 'Game Master hub', to: '/dm' },
     ...(onJoinCampaign ? [{ icon: Users, label: 'Join a campaign', onClick: onJoinCampaign }] : []),
   ]

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/hooks/useAuth'
+import { useProfile } from '@/hooks/useProfile'
 import { useCampaigns } from '@/hooks/useCampaigns'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/Button'
@@ -33,7 +34,8 @@ const STEPS: { id: Step; label: string; icon: React.ReactNode }[] = [
 
 export function CampaignCreatePage() {
   const { user } = useAuth()
-  const { addCampaign } = useCampaigns(user?.id)
+  const { addCampaign, campaigns, isLoading: campaignsLoading } = useCampaigns(user?.id)
+  const { hasMultiAccess, isLoading: profileLoading } = useProfile(user?.id)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [step, setStep] = useState<Step>('type')
@@ -216,6 +218,26 @@ export function CampaignCreatePage() {
       case 'invite': return true
       default: return true
     }
+  }
+
+  // One campaign per account unless approved. The invite step comes after creating, so it
+  // must stay reachable once the first campaign exists.
+  const limitReached = !profileLoading && !campaignsLoading && !hasMultiAccess
+    && campaigns.length >= 1 && step !== 'invite' && !creating && !inviteCode
+  if (limitReached) {
+    return (
+      <div className="min-h-screen bg-parchment-200 flex items-center justify-center px-4">
+        <div className="max-w-md text-center">
+          <Crest className="mx-auto mb-4 h-16 w-16 text-brand-gold" />
+          <h1 className="font-display text-2xl text-ink-900">One campaign per account</h1>
+          <p className="mt-3 text-ink-500">
+            Your account can run one campaign, and you already have one. Running several campaigns
+            is available to approved accounts.
+          </p>
+          <Button className="mt-6" onClick={() => navigate('/dm')}>Back to my campaign</Button>
+        </div>
+      </div>
+    )
   }
 
   return (

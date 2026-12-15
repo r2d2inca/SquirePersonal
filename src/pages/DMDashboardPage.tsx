@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuth } from '@/hooks/useAuth'
+import { useProfile } from '@/hooks/useProfile'
 import { useCampaigns } from '@/hooks/useCampaigns'
 import { useCampaignMembers } from '@/hooks/useCampaignMembers'
 import { usePartyCharacters } from '@/hooks/usePartyCharacters'
@@ -31,6 +32,7 @@ export function DMDashboardPage() {
   const { activeDmTab, activeCampaignId, setActiveCampaignId, setActiveDmTab } = useDmStore()
 
   const { campaigns, isLoading: campaignsLoading, addCampaign, updateCampaign, deleteCampaign } = useCampaigns(user?.id)
+  const { hasMultiAccess } = useProfile(user?.id)
   const { members } = useCampaignMembers(activeCampaignId)
   const { characters: partyCharacters, isLoading: partyLoading } = usePartyCharacters(activeCampaignId)
   const { npcs, addNpc, updateNpc, deleteNpc } = useNpcs(user?.id, activeCampaignId)
@@ -126,6 +128,7 @@ export function DMDashboardPage() {
           onUpdate={(id, updates) => updateCampaign({ id, updates })}
           onDelete={deleteCampaign}
           onSelect={handleSelectCampaign}
+          canCreate={hasMultiAccess || campaigns.length === 0}
         />
       )}
 

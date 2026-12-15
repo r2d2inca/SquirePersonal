@@ -1,22 +1,44 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { useCharacter } from '@/hooks/useCharacter'
+import { useProfile } from '@/hooks/useProfile'
+import { useUIStore } from '@/stores/uiStore'
 import type { Campaign, CampaignMember } from '@/lib/types/database'
 
+export interface PlayerCampaign {
+  campaign: Campaign
+  membership: CampaignMember
+}
+
+/**
+ * The campaigns the signed-in player belongs to, and the one on screen.
+ *
+ * Each membership remembers which character plays in it, so the Campaign tab shows the
+ * campaigns of the active character. An account without multi-campaign access has a single
+ * character and campaign, and simply sees that one.
+ */
 export function usePlayerCampaign(userId: string | undefined) {
+  const queryClient = useQueryClient()
+  const { character } = useCharacter(userId)
+  const { hasMultiAccess } = useProfile(userId)
+  const selectedId = useUIStore((s) => s.playerCampaignId)
+  const setSelectedId = useUIStore((s) => s.setPlayerCampaignId)
+
   const query = useQuery({
     queryKey: ['player-campaign', userId],
     staleTime: 0, // Always re-fetch to catch deleted campaigns
-    queryFn: async (): Promise<{ campaign: Campaign; membership: CampaignMember } | null> => {
-      if (!userId) return null
+    queryFn: async (): Promise<PlayerCampaign[]> => {
+      if (!userId) return []
 
       const { data: memberships, error: memberError } = await supabase
         .from('campaign_members')
         .select('*')
         .eq('user_id', userId)
+        .order('joined_at', { ascending: true })
       if (memberError) throw memberError
-      if (!memberships || memberships.length === 0) return null
+      if (!memberships || memberships.length === 0) return []
 
-      // Check each membership to find a valid (non-deleted) campaign
+      const found: PlayerCampaign[] = []
       for (const membership of memberships as CampaignMember[]) {
         const { data: campaign, error: campaignError } = await supabase
           .from('campaigns')
@@ -32,17 +54,58 @@ export function usePlayerCampaign(userId: string | undefined) {
           continue
         }
 
-        return { campaign: campaign as Campaign, membership }
+        found.push({ campaign: campaign as Campaign, membership })
       }
-
-      return null
+      return found
     },
     enabled: !!userId,
   })
 
+  const all = query.data ?? []
+  const mine = all.filter((pc) => character && pc.membership.character_id === character.id)
+  const unassigned = all.filter((pc) => pc.membership.character_id === null)
+  // Campaigns for the character on screen, then any not tied to a character yet. An account
+  // limited to one campaign always sees it, even if the link to the character is stale.
+  let campaigns = [...mine, ...unassigned]
+  if (campaigns.length === 0 && !hasMultiAccess) campaigns = all.slice(0, 1)
+
+  const current = campaigns.find((pc) => pc.campaign.id === selectedId) ?? campaigns[0] ?? null
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['player-campaign'] })
+    queryClient.invalidateQueries({ queryKey: ['campaign-members'] })
+    queryClient.invalidateQueries({ queryKey: ['party-characters'] })
+  }
+
+  const leaveMutation = useMutation({
+    mutationFn: async (membershipId: string) => {
+      const { error } = await supabase.from('campaign_members').delete().eq('id', membershipId)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+
+  const assignMutation = useMutation({
+    mutationFn: async ({ campaignId, characterId }: { campaignId: string; characterId: string }) => {
+      const { error } = await supabase.rpc('set_membership_character', {
+        p_campaign: campaignId,
+        p_character: characterId,
+      })
+      if (error) throw new Error(error.message)
+    },
+    onSuccess: refresh,
+  })
+
   return {
-    campaign: query.data?.campaign ?? null,
-    membership: query.data?.membership ?? null,
+    campaign: current?.campaign ?? null,
+    membership: current?.membership ?? null,
+    /** Campaigns available to the active character. */
+    campaigns,
+    /** Every campaign the account plays in, whichever character is in it. */
+    allCampaigns: all,
+    selectCampaign: setSelectedId,
+    leaveCampaign: leaveMutation.mutateAsync,
+    assignCharacter: assignMutation.mutateAsync,
     isLoading: query.isLoading,
   }
 }

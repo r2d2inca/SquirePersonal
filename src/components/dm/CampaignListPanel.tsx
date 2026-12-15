@@ -18,12 +18,15 @@ interface CampaignListPanelProps {
   onUpdate: (id: string, updates: { name?: string; description?: string; is_active?: boolean }) => void
   onDelete: (id: string) => void
   onSelect: (id: string) => void
+  /** False when the account already runs its one allowed campaign. */
+  canCreate?: boolean
 }
 
 export function CampaignListPanel({
   campaigns,
   userId,
   memberCounts,
+  canCreate = true,
   onAdd,
   onUpdate,
   onDelete,
@@ -62,7 +65,7 @@ export function CampaignListPanel({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="font-display text-2xl text-ink-900">Campaigns</h2>
-        <Button onClick={() => navigate('/new-campaign')} size="sm">
+        <Button onClick={() => navigate('/new-campaign')} size="sm" disabled={!canCreate} title={canCreate ? undefined : 'Your account can run one campaign'}>
           <Plus size={14} className="mr-1" /> New Campaign
         </Button>
       </div>
