@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import Anthropic from '@anthropic-ai/sdk'
-import { runStatBlock, validateStatBlockRequest } from './_lib/statBlock'
+import { runStatBlock, validateStatBlockRequest } from './_lib/statBlock.js'
 
 /**
  * POST /api/parse-stat-block
