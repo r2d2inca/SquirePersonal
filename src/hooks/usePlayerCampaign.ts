@@ -34,6 +34,9 @@ export function usePlayerCampaign(userId: string | undefined) {
         .from('campaign_members')
         .select('*')
         .eq('user_id', userId)
+        // A Game Master is also a member of the campaigns they run (role 'dm'); those
+        // belong on the GM side, not on the player's Campaign tab.
+        .eq('role', 'player')
         .order('joined_at', { ascending: true })
       if (memberError) throw memberError
       if (!memberships || memberships.length === 0) return []
