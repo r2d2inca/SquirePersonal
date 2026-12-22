@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { Check, Plus, User } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useCharacters } from '@/hooks/useCharacters'
 import { usePlayerCampaign } from '@/hooks/usePlayerCampaign'
+import { QUERY_CACHE_STORAGE_KEY } from '@/hooks/useAuth'
 
 interface CharacterRosterModalProps {
   open: boolean
@@ -16,6 +18,7 @@ interface CharacterRosterModalProps {
 /** The account's characters: see them all, switch which one is on the sheet, start another. */
 export function CharacterRosterModal({ open, onClose, userId }: CharacterRosterModalProps) {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { characters, isLoading, switchCharacter, isSwitching } = useCharacters(userId)
   const { allCampaigns } = usePlayerCampaign(userId)
   const [error, setError] = useState<string | null>(null)
@@ -25,6 +28,10 @@ export function CharacterRosterModal({ open, onClose, userId }: CharacterRosterM
     try {
       await switchCharacter(id)
       // The sheet keeps per-character state in memory; a fresh load is the clean way across.
+      // Drop the saved query cache first: it is written to localStorage on a delay, so the
+      // reload would otherwise restore the previous character and treat it as fresh.
+      queryClient.clear()
+      try { window.localStorage.removeItem(QUERY_CACHE_STORAGE_KEY) } catch { /* storage unavailable */ }
       window.location.reload()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not switch character')
