@@ -11,6 +11,7 @@ import { SavingThrows } from './SavingThrows'
 import { SkillsList } from './SkillsList'
 import { CombatStats } from './CombatStats'
 import { KiTracker } from './KiTracker'
+import { FourLessonsPanel } from './FourLessonsPanel'
 import { SorceryPointsTracker } from './SorceryPointsTracker'
 import { DragonRiderTracker } from './DragonRiderTracker'
 import { DragonCompanionPanel } from './DragonCompanionPanel'
@@ -166,6 +167,9 @@ export function CharacterSheet({ character, onUpdate, onLevelUp, onSubclassChang
 
         {/* Focus Points Tracker (Monks) */}
         <KiTracker character={character} onUpdate={onUpdate} />
+
+        {/* Warrior of the Four Lessons: click-to-track subclass features */}
+        <FourLessonsPanel character={character} onUpdate={onUpdate} />
 
         {/* Sorcery Points Tracker (Sorcerers) */}
         <SorceryPointsTracker character={character} onUpdate={onUpdate} />
