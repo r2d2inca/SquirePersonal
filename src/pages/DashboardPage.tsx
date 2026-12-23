@@ -33,6 +33,7 @@ import { getDragonData, updateDragonData, getCompanionStats } from '@/lib/dragon
 import { refreshFeatureDescriptions } from '@/lib/featureRefresh'
 import { syncClassResources } from '@/lib/classResources'
 import { maxAttunementSlots } from '@/lib/calculations'
+import { applyItemBonuses } from '@/lib/itemBonuses'
 import type { SpellRow } from '@/lib/applyFeat'
 import { getSubclassSpells, getClassChoiceData } from '@/lib/phbData'
 import { parseRaceSubrace, getRaceData, applySubrace } from '@/lib/raceData'
@@ -76,21 +77,23 @@ export function DashboardPage() {
   useEffect(() => {
     if (!character || !items) return
     const equippedItems = items.filter((i) => i.is_equipped)
+    // Scores after worn items, so an item that raises Dexterity also moves AC.
+    const scores = applyItemBonuses(character, items).bonuses.scores
     const effectsAcMod = effects.reduce((sum, e) => sum + (e.ac_modifier ?? 0), 0)
     const newAC = calculateAC(
-      abilityModifier(character.dexterity),
+      abilityModifier(scores.dexterity),
       equippedItems,
       character.features,
-      abilityModifier(character.constitution),
-      abilityModifier(character.wisdom),
+      abilityModifier(scores.constitution),
+      abilityModifier(scores.wisdom),
       effectsAcMod,
       {
-        strength: abilityModifier(character.strength),
-        dexterity: abilityModifier(character.dexterity),
-        constitution: abilityModifier(character.constitution),
-        intelligence: abilityModifier(character.intelligence),
-        wisdom: abilityModifier(character.wisdom),
-        charisma: abilityModifier(character.charisma),
+        strength: abilityModifier(scores.strength),
+        dexterity: abilityModifier(scores.dexterity),
+        constitution: abilityModifier(scores.constitution),
+        intelligence: abilityModifier(scores.intelligence),
+        wisdom: abilityModifier(scores.wisdom),
+        charisma: abilityModifier(scores.charisma),
       },
     )
     if (newAC !== character.armor_class && prevACRef.current !== newAC) {
@@ -547,7 +550,7 @@ export function DashboardPage() {
   function handleShortRest(hitDiceToSpend: number) {
     if (!character) return
     const hitDie = parseInt(character.hit_dice_total.match(/d(\d+)/)?.[1] ?? '8')
-    const conMod = abilityModifier(character.constitution)
+    const conMod = abilityModifier(applyItemBonuses(character, items).bonuses.scores.constitution)
     // Troll Healing: each Hit Die spent heals its maximum instead of being rolled
     const maxDice = character.features.some(f => f.name === 'Troll Healing')
     let totalHeal = 0
@@ -664,7 +667,7 @@ export function DashboardPage() {
         <RestModal
           open={!!restType}
           onClose={() => setRestType(null)}
-          character={character}
+          character={applyItemBonuses(character, items).character}
           restType={restType}
           onShortRest={handleShortRest}
           onLongRest={handleLongRest}
@@ -681,6 +684,8 @@ export function DashboardPage() {
       />
 
       {activeTab === 'spells' && (() => {
+        // Scores and spell numbers with worn items applied (Headband of Intellect and the like).
+        const worn = applyItemBonuses(character, items).character
         // Prepared-spell max comes from the 2024 rules (fixed class-table count), not a
         // local ability-mod + level formula. Only prepared casters show a max.
         const classLower = character.class.toLowerCase()
@@ -688,7 +693,7 @@ export function DashboardPage() {
           : classLower === 'paladin' || classLower === 'barriomancer' ? 'charisma'
           : classLower === 'artificer' || classLower === 'wizard' ? 'intelligence'
           : 'wisdom'
-        const scMod = abilityModifier((character[spellAbility as keyof typeof character] as number) ?? 10)
+        const scMod = abilityModifier((worn[spellAbility as keyof typeof worn] as number) ?? 10)
         const castingKey = spellcastingClassKey(character.class, character.subclass)
         const isSubclassCaster = castingKey !== character.class.toLowerCase()
         const spellRules = getSpellSelectionRules(castingKey, undefined, scMod, character.level)
@@ -701,8 +706,8 @@ export function DashboardPage() {
           characterClass={isSubclassCaster ? 'Wizard' : character.class}
           characterLevel={character.level}
           preparedMax={preparedMax}
-          spellSaveDC={character.spell_save_dc}
-          spellAttackBonus={character.spell_attack_bonus}
+          spellSaveDC={worn.spell_save_dc}
+          spellAttackBonus={worn.spell_attack_bonus}
           spellcastingAbility={character.spellcasting_ability}
           onAddSpell={addSpell}
           onUpdateSpell={(id, updates) => updateSpell({ id, updates })}

@@ -11,6 +11,7 @@ import { SavingThrows } from './SavingThrows'
 import { SkillsList } from './SkillsList'
 import { CombatStats } from './CombatStats'
 import { KiTracker } from './KiTracker'
+import { applyItemBonuses } from '@/lib/itemBonuses'
 import { FourLessonsPanel } from './FourLessonsPanel'
 import { SorceryPointsTracker } from './SorceryPointsTracker'
 import { DragonRiderTracker } from './DragonRiderTracker'
@@ -62,7 +63,10 @@ const TABS: { id: SheetTab; label: string; shortLabel: string; icon: React.React
   { id: 'personality', label: 'Personality', shortLabel: 'Personal', icon: <User size={14} /> },
 ]
 
-export function CharacterSheet({ character, onUpdate, onLevelUp, onSubclassChange, onSubclassRemove, onShortRest, onLongRest, onDeleteCharacter, onExpendSlot, spells = [], spellSlots = [], items = [], effects = [], onAddEffect, onRemoveEffect, onAddFeat }: CharacterSheetProps) {
+export function CharacterSheet({ character: baseCharacter, onUpdate, onLevelUp, onSubclassChange, onSubclassRemove, onShortRest, onLongRest, onDeleteCharacter, onExpendSlot, spells = [], spellSlots = [], items = [], effects = [], onAddEffect, onRemoveEffect, onAddFeat }: CharacterSheetProps) {
+  // Everything on the sheet reads the character with worn items applied. Only things that
+  // save ability scores (adding a feat) get the stored character, so a bonus is never baked in.
+  const { character, bonuses: itemBonuses } = applyItemBonuses(baseCharacter, items)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [activeTab, setActiveTab] = useState<SheetTab>('stats')
   const [concDamage, setConcDamage] = useState<number | null>(null)
@@ -125,7 +129,7 @@ export function CharacterSheet({ character, onUpdate, onLevelUp, onSubclassChang
 
       {/* Persistent combat section — always visible */}
       <div className="space-y-4 mb-4">
-        <CombatStats character={character} onUpdate={onUpdate} />
+        <CombatStats character={character} onUpdate={onUpdate} checkBonus={itemBonuses.checks} />
 
         {onAddEffect && onRemoveEffect && (
           <ConditionsBanner
@@ -224,15 +228,15 @@ export function CharacterSheet({ character, onUpdate, onLevelUp, onSubclassChang
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-4 space-y-6">
             <Card>
-              <AbilityScores character={character} />
+              <AbilityScores character={character} itemNotes={itemBonuses.notes} />
             </Card>
             <Card>
-              <SavingThrows character={character} />
+              <SavingThrows character={character} bonus={itemBonuses.saves} />
             </Card>
           </div>
           <div className="lg:col-span-8 space-y-6">
             <Card>
-              <SkillsList character={character} />
+              <SkillsList character={character} bonus={itemBonuses.checks} />
             </Card>
             <Card>
               <ProficiencyDisplay proficiencies={character.proficiencies} />
@@ -312,7 +316,7 @@ export function CharacterSheet({ character, onUpdate, onLevelUp, onSubclassChang
             <AddFeatModal
               open={showAddFeat}
               onClose={() => setShowAddFeat(false)}
-              character={character}
+              character={baseCharacter}
               onAdd={onAddFeat}
             />
           )}

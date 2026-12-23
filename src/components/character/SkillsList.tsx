@@ -6,9 +6,11 @@ import type { Character } from '@/lib/types/database'
 
 interface SkillsListProps {
   character: Character
+  /** Flat bonus to every ability check from worn items (Stone of Good Luck). */
+  bonus?: number
 }
 
-export function SkillsList({ character }: SkillsListProps) {
+export function SkillsList({ character, bonus = 0 }: SkillsListProps) {
   const profBonus = proficiencyBonus(character.level)
 
   return (
@@ -20,7 +22,7 @@ export function SkillsList({ character }: SkillsListProps) {
           const isProficient = character.proficiencies.skills?.includes(key) ?? false
           const hasExpertise = character.proficiencies.expertise?.includes(key) ?? false
           const abilityScore = character[skill.ability] as number
-          const total = skillBonus(abilityScore, isProficient, character.level, hasExpertise)
+          const total = skillBonus(abilityScore, isProficient, character.level, hasExpertise) + bonus
 
           return (
             <Rollable

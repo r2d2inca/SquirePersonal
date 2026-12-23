@@ -9,21 +9,23 @@ import type { Character, CharacterUpdate } from '@/lib/types/database'
 interface CombatStatsProps {
   character: Character
   onUpdate?: (updates: CharacterUpdate) => void
+  /** Flat bonus to ability checks from worn items; initiative and passive scores use it. */
+  checkBonus?: number
 }
 
-export function CombatStats({ character, onUpdate }: CombatStatsProps) {
+export function CombatStats({ character, onUpdate, checkBonus = 0 }: CombatStatsProps) {
   const profBonus = proficiencyBonus(character.level)
   // Initiative = DEX modifier + initiative_bonus (which stores extra bonuses like Alert's PB)
-  const initBonus = abilityModifier(character.dexterity) + (character.initiative_bonus ?? 0)
+  const initBonus = abilityModifier(character.dexterity) + (character.initiative_bonus ?? 0) + checkBonus
   const speedBonus = computeSpeedBonus(character.features ?? [], character.level)
   const totalSpeed = character.speed + speedBonus
 
-  const passiveInvestigation = 10 + skillBonus(
+  const passiveInvestigation = 10 + checkBonus + skillBonus(
     character.intelligence,
     character.proficiencies?.skills?.includes('investigation') ?? false,
     character.level,
   )
-  const passiveInsight = 10 + skillBonus(
+  const passiveInsight = 10 + checkBonus + skillBonus(
     character.wisdom,
     character.proficiencies?.skills?.includes('insight') ?? false,
     character.level,
@@ -91,7 +93,7 @@ export function CombatStats({ character, onUpdate }: CombatStatsProps) {
       {/* Extra combat info */}
       <div className="mt-3 flex items-center gap-4 text-sm text-ink-500 flex-wrap">
         <span>Proficiency Bonus: <span className="font-mono text-ink-900">+{profBonus}</span></span>
-        <span>Passive Perception: <span className="font-mono text-ink-900">{passivePerception(character.wisdom, character.proficiencies?.skills?.includes('perception') ?? false, character.level)}</span></span>
+        <span>Passive Perception: <span className="font-mono text-ink-900">{passivePerception(character.wisdom, character.proficiencies?.skills?.includes('perception') ?? false, character.level) + checkBonus}</span></span>
         <span>Passive Investigation: <span className="font-mono text-ink-900">{passiveInvestigation}</span></span>
         <span>Passive Insight: <span className="font-mono text-ink-900">{passiveInsight}</span></span>
         <span>Hit Dice: <span className="font-mono text-ink-900">{character.hit_dice_remaining}/{character.hit_dice_total}</span></span>

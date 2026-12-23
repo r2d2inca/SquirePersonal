@@ -6,9 +6,11 @@ import type { Character } from '@/lib/types/database'
 
 interface SavingThrowsProps {
   character: Character
+  /** Flat bonus to every save from worn items (Cloak or Ring of Protection). */
+  bonus?: number
 }
 
-export function SavingThrows({ character }: SavingThrowsProps) {
+export function SavingThrows({ character, bonus = 0 }: SavingThrowsProps) {
   const profBonus = proficiencyBonus(character.level)
 
   return (
@@ -18,7 +20,7 @@ export function SavingThrows({ character }: SavingThrowsProps) {
         {ABILITY_SCORES.map((ability) => {
           const isProficient = character.proficiencies.savingThrows?.includes(ability) ?? false
           const mod = abilityModifier(character[ability] as number)
-          const total = isProficient ? mod + profBonus : mod
+          const total = (isProficient ? mod + profBonus : mod) + bonus
 
           return (
             <Rollable
