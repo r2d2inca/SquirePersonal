@@ -89,14 +89,22 @@ export function formatClassDisplay(classLevels: ClassLevel[]): string {
   return classLevels.map(cl => `${cl.class} ${cl.level}`).join(' / ')
 }
 
-/** Build the hit_dice_total string for multiclass: "5d10 + 5d6" */
+/**
+ * Build the hit_dice_total string for multiclass. Dice of the same size are pooled
+ * ("5d10" for Paladin 3 / Fighter 2); different sizes are listed apart ("5d10 + 5d6").
+ */
 export function buildHitDiceTotal(classLevels: ClassLevel[]): string {
-  return classLevels
-    .map(cl => {
-      const die = CLASS_HIT_DICE[cl.class.toLowerCase()] ?? 8
-      return `${cl.level}d${die}`
-    })
-    .join(' + ')
+  const pool = new Map<number, number>()
+  for (const cl of classLevels) {
+    const die = CLASS_HIT_DICE[cl.class.toLowerCase()] ?? 8
+    pool.set(die, (pool.get(die) ?? 0) + cl.level)
+  }
+  return [...pool].map(([die, count]) => `${count}d${die}`).join(' + ')
+}
+
+/** How many hit dice a hit_dice_total string holds in all: "3d10 + 2d8" is 5. */
+export function countHitDice(hitDiceTotal: string | null | undefined): number {
+  return [...(hitDiceTotal ?? '').matchAll(/(\d+)d\d+/g)].reduce((sum, m) => sum + parseInt(m[1]), 0)
 }
 
 /** Get the primary class (highest level, or first if tied) */
@@ -117,9 +125,9 @@ export function getMulticlassCasterLevel(classLevels: ClassLevel[]): number {
     if (FULL_CASTERS.has(classLower)) {
       casterLevel += cl.level
     } else if (HALF_CASTERS.has(classLower)) {
-      casterLevel += Math.floor(cl.level / 2)
+      casterLevel += Math.ceil(cl.level / 2) // 2024 rules: half casters round up
     } else if (THIRD_CASTERS.has(classLower)) {
-      casterLevel += Math.floor(cl.level / 2) // Artificer rounds up but counted as half
+      casterLevel += Math.ceil(cl.level / 2) // Artificer counts as half, rounded up
     } else if (classLower === 'fighter' && cl.subclass?.toLowerCase().includes('eldritch')) {
       casterLevel += Math.floor(cl.level / 3)
     } else if (classLower === 'rogue' && cl.subclass?.toLowerCase().includes('arcane')) {

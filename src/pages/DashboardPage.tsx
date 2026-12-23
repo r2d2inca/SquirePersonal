@@ -41,7 +41,7 @@ import { FEAT_FIXED_SPELLS } from '@/lib/featData'
 import { getSpellDetail, getAllSpells, formatSpellComponents, formatSpellDescription } from '@/lib/dnd5e'
 import { get2024SpellLevel } from '@/lib/spellLists2024'
 import { getSpellcasting2024, getWarlockPactMagic, spellcastingClassKey, subclassSpellcastingAbility } from '@/lib/spellcastingData'
-import { getClassLevels as getMulticlassLevels, getMulticlassCasterLevel, getMulticlassSpellSlots, isMulticlassed } from '@/lib/multiclass'
+import { getClassLevels as getMulticlassLevels, getMulticlassCasterLevel, getMulticlassSpellSlots, isMulticlassed, countHitDice } from '@/lib/multiclass'
 import { JoinCampaignModal } from '@/components/campaign/JoinCampaignModal'
 import { CampaignPanel } from '@/components/campaign/CampaignPanel'
 import { CharacterRosterModal } from '@/components/character/CharacterRosterModal'
@@ -578,7 +578,7 @@ export function DashboardPage() {
 
   function handleLongRest() {
     if (!character) return
-    const maxHitDice = parseInt(character.hit_dice_total?.match(/(\d+)/)?.[1] ?? '0') || character.level
+    const maxHitDice = countHitDice(character.hit_dice_total) || character.level
     const hitDiceToRestore = Math.max(1, Math.floor(character.level / 2))
     const newHitDice = Math.min(maxHitDice, character.hit_dice_remaining + hitDiceToRestore)
     const updates: Parameters<typeof updateCharacter>[0]['updates'] = {

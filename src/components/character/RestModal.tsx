@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { countHitDice } from '@/lib/multiclass'
 import { Moon, Coffee } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
@@ -31,7 +32,7 @@ export function RestModal({ open, onClose, character, restType, onShortRest, onL
     const hpToRestore = character.max_hp - character.current_hp
     const hitDiceToRestore = Math.max(1, Math.floor(character.level / 2))
     const currentRemaining = character.hit_dice_remaining
-    const maxHitDice = parseInt(character.hit_dice_total) || character.level
+    const maxHitDice = countHitDice(character.hit_dice_total) || character.level
     const diceCanRestore = Math.min(hitDiceToRestore, maxHitDice - currentRemaining)
 
     return (

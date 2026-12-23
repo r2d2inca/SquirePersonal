@@ -409,6 +409,12 @@ export function CharacterCreatePage() {
   const draconicHp = selectedClass === 'Sorcerer' && needsSubclass && selectedSubclass === 'Draconic Sorcery' ? startingLevel : 0
   const hpBonus = computeHpBonus(getAllFeatures(), startingLevel) + draconicHp
   const startingHp = computeTotalHp(hitDie, conMod, startingLevel, hpBonus)
+  // What the Review step shows. Levels in added classes use the average roll; only the
+  // first class gets its full die at level 1. The save below works the same sum out again.
+  const reviewHp = startingHp + additionalClasses.reduce(
+    (sum, ac) => sum + ac.level * (Math.floor((CLASS_HIT_DICE[ac.class.toLowerCase()] ?? 8) / 2) + 1 + conMod),
+    0,
+  )
 
   // All auto-granted proficiencies
   const allLanguages = useMemo(() => {
@@ -2893,11 +2899,11 @@ export function CharacterCreatePage() {
               <div className="text-center mb-4">
                 <h2 className="font-display text-2xl text-ink-900">{name || 'Unnamed Hero'}</h2>
                 <p className="text-ink-500 text-sm">
-                  Level {startingLevel} {selectedRace}{selectedSubrace ? ` (${selectedSubrace})` : ''} {selectedClass}{selectedSubclass ? ` — ${selectedSubclass}` : ''} · {selectedBackground}
+                  Level {totalCharLevel} {selectedRace}{selectedSubrace ? ` (${selectedSubrace})` : ''} {isMulticlass ? formatClassDisplay(classLevels) : selectedClass}{selectedSubclass ? ` — ${selectedSubclass}` : ''} · {selectedBackground}
                   {alignment && ` · ${alignment}`}
                 </p>
-                {startingLevel > 1 && (
-                  <p className="text-xs text-ink-400 mt-1">{(XP_THRESHOLDS[startingLevel] ?? 0).toLocaleString()} XP</p>
+                {totalCharLevel > 1 && (
+                  <p className="text-xs text-ink-400 mt-1">{(XP_THRESHOLDS[totalCharLevel] ?? 0).toLocaleString()} XP</p>
                 )}
               </div>
 
@@ -2930,7 +2936,7 @@ export function CharacterCreatePage() {
               <div className="grid grid-cols-4 gap-3 mb-4">
                 <div className="text-center p-2 bg-parchment-100 rounded border border-parchment-300">
                   <Heart size={14} className="mx-auto text-heal mb-0.5" />
-                  <div className="font-mono text-lg font-bold text-ink-900">{Math.max(1, startingHp)}</div>
+                  <div className="font-mono text-lg font-bold text-ink-900">{Math.max(1, reviewHp)}</div>
                   <div className="text-xs text-ink-500">HP</div>
                 </div>
                 <div className="text-center p-2 bg-parchment-100 rounded border border-parchment-300">
@@ -2944,7 +2950,7 @@ export function CharacterCreatePage() {
                 </div>
                 <div className="text-center p-2 bg-parchment-100 rounded border border-parchment-300">
                   <Dices size={14} className="mx-auto text-arcane-500 mb-0.5" />
-                  <div className="font-mono text-lg font-bold text-ink-900">{startingLevel}d{hitDie}</div>
+                  <div className="font-mono text-lg font-bold text-ink-900">{isMulticlass ? buildHitDiceTotal(classLevels) : `${startingLevel}d${hitDie}`}</div>
                   <div className="text-xs text-ink-500">Hit Dice</div>
                 </div>
               </div>
