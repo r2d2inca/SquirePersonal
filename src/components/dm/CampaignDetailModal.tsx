@@ -68,7 +68,7 @@ export function CampaignDetailModal({
                   )}
                   <div>
                     <p className="text-sm font-display text-ink-900">
-                      {member.profiles?.display_name || 'Unknown'}
+                      {(member.role === 'dm' && member.profile_name) || member.profiles?.display_name || 'Unknown'}
                       {member.role === 'dm' && <span className="text-gold-500 ml-1">(DM)</span>}
                     </p>
                     {member.characters && (

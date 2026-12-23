@@ -395,6 +395,10 @@ export interface CampaignMember {
   character_id: string | null
   role: 'player' | 'dm'
   joined_at: string
+  /** The DM's own card for this campaign (they have no character in it). */
+  profile_name?: string | null
+  profile_bio?: string | null
+  profile_portrait_url?: string | null
   // Joined fields from relations
   profiles?: { display_name: string }
   characters?: Pick<Character, 'name' | 'race' | 'class' | 'level' | 'current_hp' | 'max_hp' | 'armor_class' | 'portrait_url'> | null

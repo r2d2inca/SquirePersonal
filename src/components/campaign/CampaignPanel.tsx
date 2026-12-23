@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Users, BookOpen, Map, MessageCircle, Compass, Target, Swords, CalendarDays, LogOut } from 'lucide-react'
 import { useUIStore, type CampaignSubTab } from '@/stores/uiStore'
 import { usePlayerCampaign } from '@/hooks/usePlayerCampaign'
-import { useCampaignMembers } from '@/hooks/useCampaignMembers'
+import { useCampaignMembers, memberDisplayName } from '@/hooks/useCampaignMembers'
 import { useCampaignSessionLogs } from '@/hooks/useCampaignSessionLogs'
 import { useCampaignLore } from '@/hooks/useCampaignLore'
 import { useCampaignQuests } from '@/hooks/useCampaignQuests'
@@ -69,7 +69,7 @@ export function CampaignPanel({ userId }: CampaignPanelProps) {
   const memberNames = useMemo(() => {
     const map: Record<string, string> = {}
     for (const m of members) {
-      const name = m.characters?.name ?? m.profiles?.display_name ?? (m.role === 'dm' ? 'Dungeon Master' : 'Unknown')
+      const name = memberDisplayName(m)
       map[m.user_id] = m.role === 'dm' ? `${name} (DM)` : name
     }
     return map
