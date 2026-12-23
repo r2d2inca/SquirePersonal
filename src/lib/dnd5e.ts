@@ -792,10 +792,25 @@ export async function getEquipmentByCategory(categoryIndex: string): Promise<SRD
 
 const magicItemDetailCache = new Map<string, Open5eMagicItem>()
 
+/** Magic items the SRD list doesn't carry, added by hand so they can be picked in the browser. */
+const EXTRA_MAGIC_ITEMS: Open5eMagicItem[] = ([
+  ['+1', 'Uncommon'],
+  ['+2', 'Rare'],
+  ['+3', 'Very Rare'],
+] as const).map(([bonus, rarity]) => ({
+  slug: `wraps-of-unarmed-power-${bonus.slice(1)}`,
+  name: `Wraps of Unarmed Power, ${bonus}`,
+  type: 'Wondrous item',
+  rarity,
+  requires_attunement: 'requires attunement',
+  document__slug: 'local',
+  desc: `Wondrous Item, ${rarity} (Requires Attunement)\nWhile wearing these wraps, you have a ${bonus} bonus to attack rolls and damage rolls made with your Unarmed Strikes.\nIn addition, each of those strikes can deal your choice of Force damage or its normal damage type.`,
+}))
+
 export async function getAllMagicItems(): Promise<SRDMagicItemSummary[]> {
   const url = `${OPEN5E_URL}/magicitems/?format=json&limit=10000&document__slug=wotc-srd`
   const data = await fetchOpen5e<Open5ePaginatedResponse<Open5eMagicItem>>(url)
-  const unique = dedup(data.results)
+  const unique = [...dedup(data.results), ...EXTRA_MAGIC_ITEMS].sort((a, b) => a.name.localeCompare(b.name))
   for (const item of unique) {
     magicItemDetailCache.set(item.slug, item)
   }
