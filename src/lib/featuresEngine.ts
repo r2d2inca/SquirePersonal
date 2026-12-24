@@ -115,7 +115,8 @@ export function computeAcBonus(features: Feature[], hasArmor: boolean): number {
   let bonus = 0
 
   // Defense fighting style: +1 AC while wearing armor
-  if (hasArmor && hasFeature(features, 'Defense')) {
+  // The class choice saves it as "Fighting Style: Defense"; taken as a feat it is just "Defense".
+  if (hasArmor && (hasFeature(features, 'Defense') || hasFeature(features, 'Fighting Style: Defense'))) {
     bonus += 1
   }
 
